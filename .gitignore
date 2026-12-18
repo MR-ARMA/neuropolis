@@ -268,3 +268,40 @@ results/world_state*.sqlite
 data/*.jsonl
 results/turn_logs_*.jsonl
 results/live_stream.jsonl
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Untracked simulation outputs, datasets & local model weights
+results/
+data/
+models/
+artifacts/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.parquet
+*.jsonl
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# IDE / OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

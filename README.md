@@ -1,65 +1,57 @@
-# Neuropolis: Endogenous Representation Engineering and Domain-General Cognitive Bottlenecks for Behavioral Alignment of LLM Economic Agents
+# Neuropolis v3: Hyper-Modular Behavioral Economics & Mechanistic AI Control Laboratory
 
-`RESULTS_STATUS: NOT_EXECUTED` *(Architecture initialized; confirmatory multi-seed runs pending Module A–D implementation)*
-
----
-
-## 1. Abstract & Scientific Objective
-
-Large Language Model (LLM) agents deployed in multi-agent economic environments routinely exhibit systematic behavioral distortions—excessive RLHF politeness, hyper-rational verbal compliance, immunity to resource scarcity, and hallucinated financial accounting—that diverge sharply from empirical human microeconomic behavior. Prior attempts to mitigate these failures rely either on **prompt priming** (leaking behavioral theory labels directly into system prompts, inducing demand effects) or on **externalized steering heuristics** (using environment-level `if/else` triggers or hardcoded logit overrides that bypass the model's own cognition).
-
-**Neuropolis** introduces a modular, causally identifiable AI control architecture designed to answer a single, falsifiable research question:
-
-> **Primary Research Question:** In a strictly Stock-Flow Consistent (SFC) two-asset household economy cleared via a **Continuous Double Auction (CDA)**, do **Two-Stage Probe-Gated Representation Engineering (Endogenous RepE)** and **Domain-General Cognitive Bottlenecks** (Bounded Deliberation and Episodic Memory Friction) align LLM agent behavior with empirical human behavioral economics curves—without prompt leakage, without external steering triggers, and without rule-based action overrides?
+`RESULTS_STATUS: NOT_EXECUTED` *(Clean v3 plugin-first rebuild in progress; confirmatory multi-seed sweeps pending Pre-Flight Pilot Gates G1–G4 and preregistration freeze.)*
 
 ---
 
-## 2. System Architecture
+## 1. Scientific Objective
 
-Neuropolis strictly decouples **Environmental Physics** from **Agent Cognition** across four architectural pillars:
+**Neuropolis v3** investigates whether **Two-Stage Endogenous Probe-Gated Representation Engineering (RepE)**, pluggable **attention/representation steering methods** (`PASTA`, `Dynamic PASTA`, `ITI`, additive span bias), and **Domain-General Cognitive Bottlenecks** (Bounded Deliberation Budget and Episodic Memory Friction) align LLM agent response curves with empirical human microeconomic benchmarks inside a strictly **Stock-Flow Consistent (SFC)** two-asset **Continuous Double Auction (CDA)** economy—without prompt leakage, without external environmental `if/else` steering triggers, and without silent rule-based fallbacks.
+
+---
+
+## 2. Hyper-Modular Plugin-First Architecture
+
+All 8 core subsystems are decoupled behind PEP 544 `Protocol` interfaces, an auto-discovery `PluginRegistry` (`@register_plugin`), a lightweight YAML DI container (`AppContainer`), and a 13-point `LifecycleEventBus`:
 
 ```text
-========================================================================================================
-                 NEUROPOLIS v2: STRICT SFC PHYSICS + ENDOGENOUS COGNITIVE CONTROL
-========================================================================================================
+configs/master_config.yaml + configs/profiles/{local_rtx3050, cloud_kaggle_t4x2}.yaml
+                                        │
+                                        ▼
+         core/container.py + core/registry.py + hooks/event_bus.py (13 Hooks)
+       ┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┐
+       ▼              ▼              ▼              ▼              ▼              ▼
+  1. models/   2. attention_   3. memory/    4. prompting/  5. agents/ +   6. economics/
+  White/Black     steering/     Episodic       Sanitized /     policies/      SFC Ledger,
+  CapGate         NoOp, RepE,   Friction,      Firewall,       IBrain ->      CDA Book,
+                  PASTA, ITI,   SQLite WAL     SpanIndexer,    IPolicy        Needs, KMV,
+                  Controls                     SchemaParser    (LLM/ZI/CF/RL) Shocks
+                                                                                  │
+                                        ┌─────────────────────────────────────────┘
+                                        ▼
+  7. evaluation/ (Preflight G1-G4, Bernoulli W1, Windfall MPC, Clustered TOST, Shapley, Reporting)
+  8. extensions/ (Drop-in middleware slot: noop, future MARL trainer, spatial mobility, MQTT bus)
+```
 
-  [1. STRICT SFC ENVIRONMENT & CDA ORDER BOOK]
-   • Two-Asset Household Ledger: Liquid Cash b_{i,t} (r_b, credit limit b_bar, borrowing wedge kappa)
-                               + Illiquid Productive Capital a_{i,t} (r_k > r_b, convex cost chi(d,a))
-                               + Consumable Necessity c_{i,t} (metabolic requirement c_min)
-   • Continuous Double Auction (CDA): Price-Time Priority Limit Order Book (Bids/Asks, Escrow Lock)
-   • Needs Engine: Sub-subsistence consumption degrades physiological Health H_{i,t} in [0, 1]
-                                          │
-                                          │ Objective Balance Sheet, Order Book Snapshot & Needs State
-                                          │ (ZERO Behavioral Theory Labels / ZERO Prompt Leakage)
-                                          ▼
-  [2. DOMAIN-GENERAL COGNITIVE BOTTLENECKS (Driven by Endogenous Stress S_{i,t})]
-   ┌──────────────────────────────────────────┐   ┌───────────────────────────────────────────────────┐
-   │ BOTTLENECK A: EPISODIC MEMORY FRICTION   │   │ BOTTLENECK B: BOUNDED DELIBERATION BUDGET         │
-   │ • Contracts RAG Top-K: K(S) in [K_min,K] │   │ • Truncates `max_tokens` STRICTLY on Stage 1 CoT: │
-   │ • Injects retrieval score noise sigma(S) │   │     B_CoT(S_{i,t}) in [B_min, B_max]              │
-   │ • Mechanistically models Salience Bias   │   │ • Preserves full budget for Stage 2 Action JSON   │
-   └────────────────────┬─────────────────────┘   └─────────────────────────┬─────────────────────────┘
-                        └─────────────────────────┬─────────────────────────┘
-                                                  ▼
-  [3. TWO-STAGE PROBE-GATED RepE (100% ENDOGENOUS STEERING — ZERO EXTERNAL TRIGGERS)]
-   ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-   │ STAGE 1: UNSTEERED APPRAISAL PASS (Hidden Chain-of-Thought)                                     │
-   │  • Model generates private CoT up to B_CoT(S_{i,t}) tokens with ZERO steering hooks active.     │
-   │  • Linear Probe reads pooled CoT residual stream h_bar_CoT^(l) at layer l:                      │
-   │        lambda_{i,t} = g( w_probe^(l)^T * h_bar_CoT^(l) + b_probe^(l) )   in [0, 1]              │
-   │  • Detects emergent internal representation of perceived inequity purely from model cognition.  │
-   └──────────────────────────────────────────────┬──────────────────────────────────────────────────┘
-                                                  │ Continuous Scalar lambda_{i,t}
-                                                  ▼
-   ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-   │ STAGE 2: STEERED ACTION GENERATION PASS (Structured JSON Action)                                │
-   │  • Conditioned on the exact Stage 1 CoT prefix, model generates the JSON order/portfolio action.│
-   │  • Residual hook injects:   h_t^(l) <-- h_t^(l) + lambda_{i,t} * gamma * v_hat_inequity^(l)     │
-   │    STRICTLY on Stage 2 Action tokens (never on prompt or Stage 1 CoT tokens).                   │
-   └──────────────────────────────────────────────┬──────────────────────────────────────────────────┘
-                                                  │ Structured Order / Capital Action (or ABSTAIN)
-                                                  ▼
-  [4. ORDER BOOK MATCHING ENGINE & DOUBLE-ENTRY SFC ACCOUNTING AUDIT]
-   • Locks collateral in Escrow -> Price-Time Priority Matching -> Settles Sectoral Balance Sheets
-   • Enforces Global Monetary & Asset Conservation Error < 1e-9 on every tick
+---
+
+## 3. Local-First Zero-Bug Verification Gate (`Laptop -> Push -> Cloud`)
+
+Every sprint must pass local verification on the development laptop (RTX 3050 4 GB VRAM, Ampere `sm_86`) before pushing to GitHub or running confirmatory sweeps on Kaggle Dual-T4 (Turing `sm_75`):
+
+```bash
+# Install editable v3 package + dev verification tools (preserves existing CUDA PyTorch wheel)
+pip install -e ".[dev]"
+
+# Stage L1 (CPU < 10s): ruff + mypy + unit/sensitivity tests + YAML profile validation
+make verify-local
+
+# Stages L1 + L2 (CPU < 25s): adds non-LLM baseline pipeline & reporting smoke
+make verify-local-cpu
+
+# Stages L1 + L2 + L3 (Local RTX 3050 4 GB GPU): adds real 4-bit Qwen2.5-3B dry run
+make verify-local-all
+```
+
+Switching from local verification to cloud confirmatory execution requires **zero code edits**—only changing `--profile configs/profiles/local_rtx3050.yaml` to `--profile configs/profiles/cloud_kaggle_t4x2.yaml`.
+```

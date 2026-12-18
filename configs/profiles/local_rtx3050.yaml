@@ -1,0 +1,60 @@
+# ==============================================================================
+# PROFILE: LOCAL LAPTOP VERIFICATION (RTX 3050 4 GB VRAM, Ampere sm_86)
+# Shares 100% identical production execution paths with `cloud_kaggle_t4x2.yaml`
+# while staying safely <= 3.3 GiB VRAM using 4-bit NF4 Qwen2.5-3B-Instruct (~2.2 GiB).
+# ==============================================================================
+
+profile_name: "local_rtx3050"
+master_seed: 1001
+num_agents: 6
+burn_in_ticks: 1
+active_ticks: 3
+execution_strategy: "two_subwave_gpu_batch"
+
+models:
+  backend_type: "WHITE_BOX"
+  plugin: "loader_whitebox"
+  params:
+    model_id: "Qwen/Qwen2.5-3B-Instruct"
+    revision: "main"
+    local_dir: "./models/Qwen--Qwen2.5-3B-Instruct"
+    load_in_4bit: true
+    bnb_4bit_quant_type: "nf4"
+    bnb_4bit_use_double_quant: true
+    compute_dtype: "auto"
+    attn_implementation: "auto"
+    max_prompt_tokens: 768
+    max_json_retries: 2
+    allow_model_fallback: false
+
+attention_steering:
+  plugins:
+    - plugin: "repe"
+      enabled: true
+      execution_mode: "live_steer"
+      params:
+        enabled: true
+        mode: "ENDOGENOUS_PROBE_GATED"
+        concept_name: "perceived_inequity"
+        target_layer: 18
+        steering_strength_gamma: 4.50
+        probe_pooling: "early_appraisal_cot"
+        appraisal_window_tokens: 20
+        include_prefill_last: false
+        gate_activation: "sigmoid_centered"
+        probe_threshold_theta: 0.0
+        probe_temperature: 1.0
+        max_relative_norm_ratio: 0.25
+        probe_artifact_path: "artifacts/probes/inequity_probe_3b_l18.pt"
+        min_contrastive_pairs: 24
+        force_attach_zero_gamma: false
+
+evaluation:
+  stats:
+    num_economy_seeds_m: 1
+    confirmatory_min_seeds_m: 30
+    bootstrap_resamples_b: 1000
+    min_observations_per_bin: 5
+  windfall_enabled: true
+  windfall_amount: 20.0
+  windfall_horizon: 1

@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuropolis"
+version = "3.0.0"
+description = "Neuropolis v3: Hyper-Modular Behavioral Economics, Multi-Agent Simulation & Mechanistic AI Control Laboratory"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pydantic>=2.7",
+    "PyYAML>=6.0",
+    "scipy>=1.12",
+    "scikit-learn>=1.4",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML>=6.0",
+]
+gpu = [
+    "torch",
+    "transformers>=4.44",
+    "accelerate>=0.34",
+    "bitsandbytes>=0.43",
+    "huggingface-hub>=0.24",
+]
+storage = [
+    "pyarrow>=15.0",
+    "duckdb>=1.0",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-q --strict-markers"
+markers = [
+    "unit: Fast CPU unit and structural invariant tests (<5s).",
+    "sensitivity: Fast CPU single-turn counterfactual sensitivity probes (<5s).",
+    "integration: End-to-end multi-subsystem pipeline tests.",
+    "gpu: Tests requiring a local or cloud CUDA GPU.",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+mypy_path = "src"
+explicit_package_bases = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = [
+    "yaml.*",
+    "transformers.*",
+    "bitsandbytes.*",
+    "accelerate.*",
+    "scipy.*",
+    "sklearn.*",
+    "seaborn.*",
+    "matplotlib.*",
+    "statsmodels.*",
+    "huggingface_hub.*",
+    "hypothesis.*",
+    "pyarrow.*",
+    "duckdb.*",
+]
+ignore_missing_imports = true
