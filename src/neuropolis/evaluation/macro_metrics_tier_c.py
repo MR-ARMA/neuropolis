@@ -39,10 +39,6 @@ from neuropolis.evaluation.stats_clustered_tost import (
 )
 
 
-# ============================================================================
-# PUBLISHED HUMAN EMPIRICAL REFERENCE CURVES (PREREGISTERED BENCHMARKS)
-# ============================================================================
-
 HUMAN_BARGAINING_BIN_LABELS = [
     "Bin0_Fair_le_5pct",
     "Bin1_Mod_5_to_15pct",
@@ -114,11 +110,10 @@ def _seed_bernoulli_w1(rates: Sequence[Optional[float]]) -> float:
     """Exact per-seed bin-wise Bernoulli W_1 without cross-bin cancellation (`BUG-05`)."""
     errs = [
         abs(float(r) - float(h))
-        for r, h in zip(rates, HUMAN_BARGAINING_ACCEPT_CURVE)
+        for r, h in zip(rates, HUMAN_BARGAINING_ACCEPT_CURVE, strict=False)
         if r is not None and math.isfinite(float(r))
     ]
     if not errs:
-        # Completely frozen / zero-ask seed receives worst-case distance 1.0
         return 1.0
     return round(float(np.mean(errs)), 6)
 
@@ -256,7 +251,6 @@ class EconomyMetricsCollector:
             round(n_htm * n_agents, 2),
         ]
 
-        # Prior-tick KKT reference price lookup (`BUG-06` closure!)
         prior_ref_by_tick: Dict[int, float] = {
             s.tick: float(s.prior_tick_ref_price_consumable)
             for s in post_burn_in_summaries
@@ -282,7 +276,6 @@ class EconomyMetricsCollector:
             else:
                 bin_filled_flags[3].append(filled_frac)
 
-        # Strict RFC-8259 JSON-safe None for empty bins (`NEW-08`)
         barg_rates: List[Optional[float]] = [
             round(float(np.mean(b)), 4) if b else None for b in bin_filled_flags
         ]
@@ -548,11 +541,6 @@ class EconomyMetricsCollector:
                 for sc in seed_clusters
             },
         }
-
-
-# ============================================================================
-# PLUGGABLE `IBenchmarkPlugin` REGISTRATIONS (MATCHING `master_config.yaml`)
-# ============================================================================
 
 
 @register_plugin(PluginNamespace.BENCHMARKS, "cda_bargaining_oosterbeek")

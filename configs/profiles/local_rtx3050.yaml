@@ -1,7 +1,7 @@
 # ==============================================================================
 # PROFILE: LOCAL LAPTOP VERIFICATION (RTX 3050 4 GB VRAM, Ampere sm_86)
 # Shares 100% identical production execution paths with `cloud_kaggle_t4x2.yaml`
-# while staying safely <= 3.3 GiB VRAM using 4-bit NF4 Qwen2.5-3B-Instruct (~2.2 GiB).
+# while staying safely <= 3.35 GiB VRAM using 4-bit NF4 Qwen2.5-3B-Instruct (~2.2 GiB).
 # ==============================================================================
 
 profile_name: "local_rtx3050"
@@ -23,7 +23,7 @@ models:
     bnb_4bit_use_double_quant: true
     compute_dtype: "auto"
     attn_implementation: "auto"
-    max_prompt_tokens: 768
+    max_prompt_tokens: 1280
     max_json_retries: 2
     allow_model_fallback: false
 

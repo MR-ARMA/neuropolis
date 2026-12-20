@@ -2,20 +2,15 @@
 Clustered Statistical Inference, Per-Bin IUT TOST, Bernoulli W_1, Debiased JSD & Shapley.
 
 Bug Closures:
-  - `BUG-05`: Replaces legacy signed-cumsum W_1 (which cancelled opposing bin errors)
-    and `0.50` missing-bin imputation with exact bin-wise Bernoulli 1-Wasserstein
-    `W_1 = (1/K) * sum_b |p_hat_b - R_b|` and explicit missing-bin tracking.
-  - `NEW-09`: Replaces legacy cancelling Miller-Madow JSD (`+0.5*mm - 0.5*mm == 0`) with
-    the exact second-order Taylor fixed-Q finite-sample bias correction:
-      Bias_JSD = (1 / (4*N)) * sum_{k: P_k > 0} [ Q_k * (1 - P_k) / (P_k + Q_k) ]
-    which strictly reduces finite-sample upward bias and matches exact chi^2_{K-1}/(8N)
-    asymptotics at P = Q.
+  - `BUG-05`: Exact bin-wise Bernoulli 1-Wasserstein `W_1 = (1/K) * sum_b |p_hat_b - R_b|`
+    with zero cross-bin sign cancellation and zero `0.50` missing-bin imputation.
+  - `NEW-09`: Exact second-order Taylor fixed-Q finite-sample bias correction for JSD:
+      Bias_JSD = (1 / (4*N)) * sum_{k: P_k > 0} [ Q_k * (1 - P_k) / (P_k + Q_k) ].
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-import itertools
 import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 import warnings
@@ -30,11 +25,6 @@ class UnderfilledBinWarning(UserWarning):
 
 class UnderpoweredClusterWarning(UserWarning):
     """Emitted whenever clustered inference runs with fewer than `confirmatory_min_seeds_m` seeds."""
-
-
-# ============================================================================
-# 1. EXACT STUDENT-T CDF & MULTIPLICITY CORRECTIONS
-# ============================================================================
 
 
 def _student_t_cdf(t_val: float, df: int) -> float:
@@ -100,11 +90,6 @@ def adjust_p_values(
             running_max = max(running_max, adj)
             adjusted[orig_idx] = round(running_max, 6)
     return adjusted
-
-
-# ============================================================================
-# 2. CLUSTERED BOOTSTRAPPING OVER INDEPENDENT ECONOMY SEEDS (UNIT = SEED m)
-# ============================================================================
 
 
 @dataclass(frozen=True)
@@ -227,11 +212,6 @@ def clustered_paired_contrast(
     }
 
 
-# ============================================================================
-# 3. PER-BIN INTERSECTION-UNION TOST WITH A PRIORI SESOI MARGINS
-# ============================================================================
-
-
 def run_per_bin_tost_family(
     benchmark_name: str,
     bin_labels: Sequence[str],
@@ -324,13 +304,8 @@ def run_per_bin_tost_family(
                 ),
             }
         )
-        for res, p_adj in zip(raw_results, adj_ps)
+        for res, p_adj in zip(raw_results, adj_ps, strict=True)
     ]
-
-
-# ============================================================================
-# 4. EXACT BIN-WISE BERNOULLI W_1 (`BUG-05`) & FIXED-Q DEBIASED JSD (`NEW-09`)
-# ============================================================================
 
 
 def compute_debiased_wasserstein_curve(
@@ -345,8 +320,6 @@ def compute_debiased_wasserstein_curve(
     """
     Computes exact average bin-wise Bernoulli 1-Wasserstein distance (`BUG-05` closure):
         W_1 = (1 / K_obs) * sum_{b in observed} |p_hat_b - R_b|
-    Eliminates cross-bin sign cancellation and `0.50` missing-bin imputation; applies
-    first-order clustered bootstrap bias correction over independent economy seeds.
     """
     h_ref = np.asarray(human_curve, dtype=np.float64)
     k_bins = int(h_ref.size)
@@ -364,7 +337,6 @@ def compute_debiased_wasserstein_curve(
             "ceiling_normalized_skill": 0.0,
         }
 
-    # Build [M, K] float matrix with genuine np.nan for missing (unobserved) seed-bins
     mat = np.full((m, k_bins), np.nan, dtype=np.float64)
     for r_i, row in enumerate(cluster_curves):
         for c_i in range(min(k_bins, len(row))):
@@ -432,13 +404,7 @@ def compute_debiased_jsd(
 ) -> Dict[str, float]:
     """
     Computes finite-sample second-order Taylor debiased Jensen-Shannon Divergence
-    (in nats, bounded in [0, ln(2)]) against fixed human target Q (`NEW-09` closure):
-
-        Bias_JSD = (1 / (4 * N)) * sum_{k: P_k > 0} [ Q_k * (1 - P_k) / (P_k + Q_k) ]
-        JSD_debiased = clip(JSD_raw - Bias_JSD, 0.0, ln(2))
-
-    Strictly positive finite-sample bias correction matching exact chi^2_{K-1}/(8N)
-    asymptotics at P = Q (fixes legacy algebraic cancellation `+0.5*mm - 0.5*mm == 0`).
+    (in nats, bounded in [0, ln(2)]) against fixed human target Q (`NEW-09` closure).
     """
     counts = np.asarray(sim_category_counts, dtype=np.float64)
     q = np.asarray(human_category_probs, dtype=np.float64)
@@ -460,7 +426,6 @@ def compute_debiased_jsd(
 
     raw_jsd = max(0.0, _shannon_h(m_dist) - 0.5 * _shannon_h(p) - 0.5 * _shannon_h(q))
 
-    # Exact second-order Taylor plug-in bias correction for fixed-Q JSD
     nonzero_mask = p_raw > 1e-12
     bias_sum = float(
         np.sum(
@@ -478,19 +443,13 @@ def compute_debiased_jsd(
     }
 
 
-# ============================================================================
-# 5. 2^3 FACTORIAL YATES EFFECTS, INTERACTIONS & EXACT SHAPLEY ATTRIBUTION
-# ============================================================================
-
-
 def compute_2x2x2_factorial_effects_and_shapley(
     cell_means_by_bits: Dict[Tuple[int, int, int], float],
 ) -> Dict[str, Any]:
-    """
-    Computes exact main effects, 2-way/3-way Yates interactions, and exact Shapley
-    attribution shares summing identically to `y(1,1,1) - y(0,0,0)`.
-    """
-    expected_keys = list(itertools.product([0, 1], repeat=3))
+    """Computes exact 2^3 main effects, Yates interactions, and exact Shapley values."""
+    expected_keys: List[Tuple[int, int, int]] = [
+        (a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)
+    ]
     if not all(k in cell_means_by_bits for k in expected_keys):
         return {"complete_2x2x2_lattice": False}
 

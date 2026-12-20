@@ -1,4 +1,4 @@
-"""Evaluation, telemetry ring buffer, causal windfall MPC, clustered TOST & ANOVA."""
+"""Evaluation, telemetry ring buffer, causal windfall MPC, clustered TOST, gates & reporting."""
 
 from __future__ import annotations
 
@@ -17,6 +17,19 @@ from neuropolis.evaluation.macro_metrics_tier_c import (
     ExogenousWindfallMPCBenchmarkPlugin,
     TwoAssetHtMBenchmarkPlugin,
     compute_small_sample_gini,
+)
+from neuropolis.evaluation.preflight_gates import (
+    build_sanitized_gate1_in_game_scenarios,
+    build_sanitized_gate3_intertemporal_vignettes,
+    run_all_pilot_gates,
+    run_gate_1_probe_transfer_and_coupling,
+    run_gate_2_kv_faithfulness_and_dose_response,
+    run_gate_3_deliberation_sign,
+    run_gate_4_baseline_cda_liquidity,
+)
+from neuropolis.evaluation.reporting import (
+    build_synthetic_pipeline_test_report,
+    generate_all_publication_artifacts,
 )
 from neuropolis.evaluation.stats_clustered_tost import (
     ClusteredBootstrapSummary,
@@ -63,6 +76,9 @@ __all__ = [
     "UnderfilledBinWarning",
     "UnderpoweredClusterWarning",
     "adjust_p_values",
+    "build_sanitized_gate1_in_game_scenarios",
+    "build_sanitized_gate3_intertemporal_vignettes",
+    "build_synthetic_pipeline_test_report",
     "clustered_bootstrap_mean",
     "clustered_paired_contrast",
     "compute_2x2x2_factorial_effects_and_shapley",
@@ -71,5 +87,11 @@ __all__ = [
     "compute_small_sample_gini",
     "evaluate_metric_validity_matrix",
     "export_metric_validity_csv",
+    "generate_all_publication_artifacts",
+    "run_all_pilot_gates",
+    "run_gate_1_probe_transfer_and_coupling",
+    "run_gate_2_kv_faithfulness_and_dose_response",
+    "run_gate_3_deliberation_sign",
+    "run_gate_4_baseline_cda_liquidity",
     "run_per_bin_tost_family",
 ]

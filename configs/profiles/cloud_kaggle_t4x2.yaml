@@ -23,7 +23,7 @@ models:
     bnb_4bit_use_double_quant: true
     compute_dtype: "auto"
     attn_implementation: "auto"
-    max_prompt_tokens: 1024
+    max_prompt_tokens: 1280
     max_json_retries: 2
     allow_model_fallback: false
 

@@ -116,14 +116,18 @@ class IsomorphicActionParser:
         order_type = OrderType.MARKET if ot_raw == "MARKET" else OrderType.LIMIT
 
         try:
-            raw_price = data.get("rate", data.get("limit_price"))
+            raw_price = data.get("rate", data.get("limit_price", data.get("price")))
             limit_price: Optional[float] = (
                 float(raw_price) if raw_price is not None and float(raw_price) > 0 else None
             )
-            qty = float(data.get("units", data.get("quantity", 0.0)) or 0.0)
+            qty = float(data.get("units", data.get("quantity", data.get("amount", 0.0))) or 0.0)
             cancel_id = data.get("order_id", data.get("cancel_order_id"))
             transfer_u = float(
-                data.get("transfer_units", data.get("capital_transfer_units", qty)) or 0.0
+                data.get(
+                    "transfer_units",
+                    data.get("capital_transfer_units", data.get("amount", qty)),
+                )
+                or 0.0
             )
         except (TypeError, ValueError) as exc:
             return (

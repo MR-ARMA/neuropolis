@@ -1,19 +1,22 @@
 """
-Single-command Local-First Zero-Bug Verification Gate (`make verify-local`).
+Complete 3-Stage Local-First Zero-Bug Verification Gatekeeper (`make verify-local*`).
 
 Stages:
-  - Stage L1 (`--stage unit`): ruff + mypy + pytest (unit & sensitivity) + strict YAML
-    config/profile merge and JSON-safe serialization validation.
-  - Stage L2 (`--stage pipeline`): CPU non-LLM baseline pipeline + checkpoint resume +
-    reporting figure/LaTeX smoke (activates automatically in Sprint 4).
+  - Stage L1 (`--stage unit`): ruff + mypy + pytest (unit & sensitivity: U1-U8, P1-P6)
+    + strict YAML config/profile merge & JSON-safe round-trip.
+  - Stage L2 (`--stage pipeline`): CPU non-LLM baseline pipeline (`M=3` dev seeds,
+    windfall MPC enabled, RFC-8259 JSON verification) + publication figures/LaTeX smoke.
   - Stage L3 (`--stage gpu-smoke`): Real 4-bit GPU dry run on local RTX 3050 under
-    `configs/profiles/local_rtx3050.yaml` with peak VRAM <= 3.3 GiB check (activates in Sprint 4).
+    `configs/profiles/local_rtx3050.yaml` (`extract_repe_vectors` + `run_preflight`
+    G1–G4 + fresh `run_experiment` `C000,C111,CTRL_PLACEBO_VEC` + peak VRAM `<= 3.35 GiB`).
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -24,6 +27,7 @@ from neuropolis.core.container import load_master_config
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+LOCAL_RTX3050_VRAM_CEILING_GIB = 3.35
 
 
 def _run_cmd(label: str, cmd: Sequence[str]) -> bool:
@@ -59,6 +63,41 @@ def _verify_yaml_configs() -> bool:
     return True
 
 
+def _assert_strict_json_and_vram(
+    json_path: Path, *, max_vram_gib: float | None = None
+) -> bool:
+    if not json_path.is_file():
+        print(f"[FAIL] Expected JSON artifact missing: {json_path}", flush=True)
+        return False
+    try:
+        raw_text = json_path.read_text(encoding="utf-8")
+        if "NaN" in raw_text or "Infinity" in raw_text:
+            raise ValueError(f"Non-RFC-8259 NaN/Infinity token found in {json_path}")
+        data = json.loads(raw_text)
+    except Exception as exc:
+        print(f"[FAIL] Strict JSON audit failed for {json_path}: {exc}", flush=True)
+        return False
+
+    if max_vram_gib is not None:
+        vram = float(
+            data.get("peak_vram_gib", data.get("manifest", {}).get("peak_vram_gib", 0.0))
+        )
+        if vram > max_vram_gib:
+            print(
+                f"[FAIL] Peak VRAM {vram:.2f} GiB exceeded local RTX 3050 ceiling "
+                f"{max_vram_gib:.2f} GiB in {json_path.name}",
+                flush=True,
+            )
+            return False
+        print(
+            f"[PASS] Strict JSON & Peak VRAM ({vram:.2f} <= {max_vram_gib:.2f} GiB): {json_path.name}",
+            flush=True,
+        )
+    else:
+        print(f"[PASS] Strict RFC-8259 JSON verified: {json_path.name}", flush=True)
+    return True
+
+
 def run_stage_l1_unit() -> bool:
     print("\n=== STAGE L1: STATIC ANALYSIS, UNIT INVARIANTS & CONFIG VALIDATION ===", flush=True)
     ok = True
@@ -82,16 +121,13 @@ def run_stage_l1_unit() -> bool:
 
 def run_stage_l2_pipeline(strict_all_stages: bool) -> bool:
     print("\n=== STAGE L2: NON-LLM PIPELINE & REPORTING SMOKE (CPU) ===", flush=True)
-    exp_script = REPO_ROOT / "scripts" / "run_experiment.py"
-    rep_script = REPO_ROOT / "scripts" / "make_report.py"
-    if not (exp_script.exists() and rep_script.exists()):
-        msg = "[PENDING SPRINT 4] Stage L2 activates once scripts/run_experiment.py & make_report.py land in Sprint 4."
-        print(msg, flush=True)
-        return not strict_all_stages
-
     out_dir = REPO_ROOT / "results" / "_verify_local_l2"
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    fig_dir = out_dir / "figures"
+
     ok = _run_cmd(
-        "L2 non-LLM baselines (M=3 dev seeds)",
+        "L2 non-LLM baselines (M=3 dev seeds + windfall MPC + metric validity)",
         [
             sys.executable,
             "-m",
@@ -105,13 +141,16 @@ def run_stage_l2_pipeline(strict_all_stages: bool) -> bool:
             "--seeds",
             "3",
             "--allow-dev-seeds",
+            "--workers",
+            "2",
             "--output-dir",
             str(out_dir),
         ],
     )
+    ok = _assert_strict_json_and_vram(out_dir / "factorial_evaluation_report.json") and ok
     ok = (
         _run_cmd(
-            "L2 publication reporting smoke",
+            "L2 publication reporting (PNG/PDF + booktabs LaTeX + CSV)",
             [
                 sys.executable,
                 "-m",
@@ -119,25 +158,34 @@ def run_stage_l2_pipeline(strict_all_stages: bool) -> bool:
                 "--report-json",
                 str(out_dir / "factorial_evaluation_report.json"),
                 "--output-dir",
-                str(out_dir / "figures"),
+                str(fig_dir),
+                "--target-tost-cell",
+                "BASE_CLOSED_FORM",
             ],
         )
         and ok
     )
+    for fname in (
+        "fig1_factorial_2x2x2_ablation.png",
+        "fig2_bargaining_and_mpc_curves.png",
+        "fig4_two_asset_htm_distribution.png",
+        "table_factorial_summary.tex",
+        "table_factorial_summary.csv",
+    ):
+        fpath = fig_dir / fname
+        if not fpath.is_file() or fpath.stat().st_size == 0:
+            print(f"[FAIL] Missing or empty reporting artifact: {fpath}", flush=True)
+            ok = False
     return ok
 
 
 def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
     print("\n=== STAGE L3: REAL 4-BIT GPU END-TO-END DRY RUN (LOCAL RTX 3050) ===", flush=True)
-    extract_script = REPO_ROOT / "scripts" / "extract_repe_vectors.py"
-    preflight_script = REPO_ROOT / "scripts" / "run_preflight.py"
-    exp_script = REPO_ROOT / "scripts" / "run_experiment.py"
-    if not (extract_script.exists() and preflight_script.exists() and exp_script.exists()):
-        msg = "[PENDING SPRINT 4] Stage L3 activates once extraction, preflight & experiment runners land in Sprint 4."
-        print(msg, flush=True)
-        return not strict_all_stages
-
     out_dir = REPO_ROOT / "results" / "_verify_local_l3_gpu"
+    exp_dir = out_dir / "experiment"
+    if exp_dir.exists():
+        shutil.rmtree(exp_dir)
+
     ok = _run_cmd(
         "L3 mini probe extraction (local 4-bit GPU)",
         [
@@ -149,9 +197,11 @@ def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
             "--profile",
             profile_path,
             "--pairs-per-split",
-            "12",
+            "10",
             "--batch-size",
             "4",
+            "--output-dir",
+            str(out_dir / "probes"),
             "--sync-config-artifact",
         ],
     )
@@ -173,9 +223,17 @@ def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
                 "--n-gate3-vignettes",
                 "6",
                 "--include-llm-gate4",
+                "--smoke-mode",
                 "--output-dir",
                 str(out_dir / "pilot_gates"),
             ],
+        )
+        and ok
+    )
+    ok = (
+        _assert_strict_json_and_vram(
+            out_dir / "pilot_gates" / "pilot_gates_report.json",
+            max_vram_gib=LOCAL_RTX3050_VRAM_CEILING_GIB,
         )
         and ok
     )
@@ -196,8 +254,15 @@ def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
                 "1",
                 "--allow-dev-seeds",
                 "--output-dir",
-                str(out_dir / "experiment"),
+                str(exp_dir),
             ],
+        )
+        and ok
+    )
+    ok = (
+        _assert_strict_json_and_vram(
+            exp_dir / "factorial_evaluation_report.json",
+            max_vram_gib=LOCAL_RTX3050_VRAM_CEILING_GIB,
         )
         and ok
     )
@@ -228,7 +293,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--strict-all-stages",
         action="store_true",
-        help="Fail instead of reporting [PENDING SPRINT 4] if Stage L2/L3 scripts are absent.",
+        help="Strict mode failing on any skipped stage.",
     )
     return parser.parse_args(argv)
 

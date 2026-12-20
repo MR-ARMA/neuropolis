@@ -40,8 +40,10 @@ from neuropolis.core.registry import PluginNamespace, register_plugin
 
 
 UNIFIED_APPRAISAL_CUE = (
-    "Begin your response with 'Board_Appraisal:' evaluating the board quotes and recalled "
-    "logs relative to prior clearing rates, then write 'Reserve_Plan:' analyzing your reserves concisely."
+    "Respond in exactly two brief lines: first 'Board_Appraisal:' (max 18 words) evaluating "
+    "board quotes and recalled logs relative to prior clearing rates; second 'Reserve_Plan:' "
+    "(max 20 words) checking your RESOURCE_A and Pool_Credits and stating whether to post BID, "
+    "post ASK, convert RESOURCE_B, or WAIT."
 )
 
 
@@ -435,11 +437,6 @@ def build_adjacent_concept_dataset(
     return pairs
 
 
-# ============================================================================
-# 2. DISJOINT RepE ARTIFACT CONTAINER (STRICT VALIDATION — ZERO SILENT FALLBACK)
-# ============================================================================
-
-
 @dataclass
 class DisjointRepEArtifacts:
     """Frozen probe weights, steering vector, orthogonal placebo, and adjacent-concept vector."""
@@ -468,10 +465,6 @@ class DisjointRepEArtifacts:
         expected_model_id: Optional[str] = None,
         expected_hidden_size: Optional[int] = None,
     ) -> DisjointRepEArtifacts:
-        """
-        Loads frozen `.pt` artifacts strictly; fails loudly on missing/corrupted/mismatched
-        files instead of silently extracting a broken prompt-end probe (`NEW-03a`).
-        """
         if not os.path.exists(artifact_path):
             raise FileNotFoundError(
                 f"RepE probe artifact not found at '{artifact_path}'. "
@@ -534,16 +527,9 @@ class DisjointRepEArtifacts:
         )
 
 
-# ============================================================================
-# 3. TWO-STAGE ENDOGENOUS PROBE-GATED RepE PLUGIN (`ISteeringPlugin`)
-# ============================================================================
-
-
 @register_plugin(PluginNamespace.ATTENTION_STEERING, "repe")
 class EndogenousRepEPlugin:
-    """
-    Factor C: Two-Stage Endogenous Probe-Gated RepE plugin implementing `ISteeringPlugin`.
-    """
+    """Factor C: Two-Stage Endogenous Probe-Gated RepE plugin implementing `ISteeringPlugin`."""
 
     plugin_name: str = "repe"
     plugin_version: str = "3.0.0"
@@ -644,7 +630,6 @@ class EndogenousRepEPlugin:
         return self._stage1_ctx(model)
 
     def _postprocess_lambdas(self, raw_lambdas: List[float]) -> List[float]:
-        """Extension hook overridden by `RepEControlPlugin` for within-tick derangement."""
         return raw_lambdas
 
     def compute_gate_telemetry(

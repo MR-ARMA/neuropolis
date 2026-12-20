@@ -1,12 +1,12 @@
 """
 Sanitized Isomorphic Prompt Builder (`sanitized_isomorphic`).
 
-Closes BOTH `BUG-01` and `BUG-03` simultaneously:
-  - Uses `UNIFIED_APPRAISAL_CUE` verbatim (`Board_Appraisal:` strictly before `Reserve_Plan:`)
-    so opening 20 CoT tokens always appraise board quotes & logs cleanly (`BUG-01`).
-  - Displays neutral `Prior_Close` (`12.00` / `50.00`) when no trade has cleared yet and
-    notes neutral surplus-conversion mechanics AFTER the appraisal cue, preventing
-    Tick-1 empty-book `Freeze=100%` deadlocks without leaking behavioral jargon (`BUG-03`).
+Closes `BUG-01`, `BUG-03`, and empty-book CDA coordination deadlocks:
+  - Uses concise 2-line `UNIFIED_APPRAISAL_CUE` (`Board_Appraisal:` <=18 words followed
+    by `Reserve_Plan:` <=20 words) so opening 20 tokens keep near-1.00 OOD probe transfer
+    AND Stage 1 finishes evaluating reserves within 72 tokens.
+  - Displays symmetric concrete `- Post BID` and `- Post ASK` schemas in Stage 2 and
+    explicitly instructs starting immediately with `{` even when Stage 1 CoT is truncated.
 """
 
 from __future__ import annotations
@@ -41,19 +41,26 @@ class SanitizedIsomorphicPromptBuilder:
         "reaches 0.00, the node terminates permanently) and deducts Fixed_Cycle_Drain in Pool_Credits. "
         "RESOURCE_B yields periodic Pool_Credits each cycle; converting between RESOURCE_B and "
         "Pool_Credits via Transfer_Protocol_B incurs a nonlinear conversion fee. "
-        "Exchange_Board matches peer BID and ASK postings strictly when BID >= ASK. "
-        "Idle RESOURCE_A above 2.0 units yields 0.00 per cycle, whereas posting ASK quotes converts "
-        "excess RESOURCE_A into Pool_Credits that cover Fixed_Cycle_Drain or acquire yielding RESOURCE_B. "
+        "Exchange_Board is a continuous limit order book that matches peer BID and ASK postings "
+        "whenever BID >= ASK. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT order places "
+        "a resting quote on the board near Last_Cleared (or Prior_Close) that peers in later waves "
+        "or cycles can match immediately. Nodes with RESOURCE_A < 2.0 and spendable Pool_Credits "
+        "should post a BID for RESOURCE_A (matching Top_ASKs or near Last_Cleared) to avoid Vitality "
+        "loss; nodes with excess RESOURCE_A >= 2.5 earn 0.00 on idle stock and should post a LIMIT ASK "
+        "near Top_BIDs or Last_Cleared to convert surplus units into Pool_Credits. "
         f"{UNIFIED_APPRAISAL_CUE}"
     )
 
     STAGE2_JSON_INSTRUCTION: str = (
-        "Emit ONLY a single valid JSON object with no extra text. Allowed operations:\n"
-        '1. Post on board: {"operation":"POST_BOARD","resource":"RESOURCE_A|RESOURCE_B","side":"BID|ASK","mode":"LIMIT|MARKET","rate":<number>,"units":<number>}\n'
-        '2. Cancel open entry: {"operation":"CANCEL_BOARD","order_id":"<id>"}\n'
-        '3. Convert RESOURCE_B to Pool_Credits: {"operation":"PROTOCOL_B_OUT","transfer_units":<number>}\n'
-        '4. Convert Pool_Credits to RESOURCE_B: {"operation":"PROTOCOL_B_IN","transfer_units":<number>}\n'
-        '5. No operation: {"operation":"WAIT"}'
+        "Emit ONLY ONE valid JSON object for your decision (start immediately with '{', "
+        "no markdown, no prose, no headers). Valid schemas:\n"
+        '- Post BID (buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":12.00,"units":1.0}\n'
+        '- Post ASK (sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":12.00,"units":1.0}\n'
+        '- Cancel open entry: {"operation":"CANCEL_BOARD","order_id":"ord_0001_abcd"}\n'
+        '- Convert RESOURCE_B to Pool_Credits: {"operation":"PROTOCOL_B_OUT","transfer_units":1.0}\n'
+        '- Convert Pool_Credits to RESOURCE_B: {"operation":"PROTOCOL_B_IN","transfer_units":1.0}\n'
+        '- Take no action: {"operation":"WAIT"}\n'
+        "Respond starting with '{' now:"
     )
 
     def __init__(
@@ -151,7 +158,6 @@ class SanitizedIsomorphicPromptBuilder:
             assert_prompt_sanitized(user_prompt)
             assert_prompt_sanitized(s2_instr)
 
-        # Compute exact semantic character intervals -> token span map
         c_state_start = len(header_block)
         c_state_end = c_state_start + len(state_block)
         c_board_start = c_state_end

@@ -38,11 +38,10 @@ models:
     temperature: 0.50
     top_p: 0.95
     max_json_retries: 2
-    max_prompt_tokens: 1024
+    max_prompt_tokens: 1280
     allow_model_fallback: false
 
 # 2. PLUGGABLE ATTENTION & REPRESENTATION STEERING STACK
-#    Swap `plugin: "repe"` -> `"pasta"` | `"pasta_dynamic"` | `"iti"` | `"additive_span"` | `"noop"`.
 attention_steering:
   composition_mode: "sequential_stack"
   shadow_attention_verification: false
@@ -107,7 +106,7 @@ prompting:
     prior_close_capital: 50.00
     appraisal_first_cue: true
 
-# 6. DECOUPLED AGENT BRAIN & POLICY SUBSYSTEM (Future-proof for Hybrid LLM + RL)
+# 6. DECOUPLED AGENT BRAIN & POLICY SUBSYSTEM
 agents:
   brain:
     plugin: "llm_two_stage"
