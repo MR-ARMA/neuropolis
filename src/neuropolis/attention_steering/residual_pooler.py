@@ -24,12 +24,12 @@ def resolve_effective_layer(target_layer: int, num_layers: int) -> int:
     return max(0, int(num_layers) // 2)
 
 
-def get_transformer_layers(model: Any) -> Optional[Sequence[Any]]:
+def get_transformer_layers(model: Any) -> Optional[List[Any]]:
     """Extracts the sequential decoder block list from standard Qwen2/Llama/Mistral HF models."""
     base = getattr(model, "model", model)
     layers = getattr(base, "layers", None)
     if layers is not None:
-        return layers  # type: ignore[no-any-return]
+        return list(layers)
     return None
 
 

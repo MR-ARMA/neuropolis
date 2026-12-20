@@ -5,6 +5,7 @@ Features & Bug Closures:
   - Uses shared `Stage1ResidualPooler` (`BUG-02` permanently closed).
   - Unifies `UNIFIED_APPRAISAL_CUE` across all sterile OOD extraction datasets and
     sanitized runtime prompts (`BUG-01` permanently closed).
+  - Exact two-step orthonormal Gram-Schmidt helper `orthogonalize_against_basis`.
   - Fails loudly if `.pt` probe artifacts are missing or dimension-mismatched (zero
     silent broken prompt-end fallback — `NEW-03(a)` closed).
   - Tracks mean AND max Stage-2 relative residual norm across all action tokens
@@ -44,6 +45,27 @@ UNIFIED_APPRAISAL_CUE = (
 )
 
 
+def orthogonalize_against_basis(
+    vec: torch.Tensor, basis_vectors: Sequence[torch.Tensor]
+) -> torch.Tensor:
+    """
+    Exact Gram-Schmidt projection removing components along the span of `basis_vectors`
+    (even when `basis_vectors` are mutually non-orthogonal), returning a unit float32 vector.
+    """
+    orthonormal_basis: List[torch.Tensor] = []
+    for b_vec in basis_vectors:
+        u = b_vec.detach().float().clone()
+        for prev_u in orthonormal_basis:
+            u = u - torch.dot(u, prev_u) * prev_u
+        if float(u.norm().item()) > 1e-6:
+            orthonormal_basis.append(F.normalize(u, p=2, dim=0, eps=1e-6))
+
+    proj = vec.detach().float().clone()
+    for u in orthonormal_basis:
+        proj = proj - torch.dot(proj, u) * u
+    return F.normalize(proj, p=2, dim=0, eps=1e-6)
+
+
 # ============================================================================
 # 1. DISJOINT STERILE MULTI-DOMAIN OOD DATASETS (ZERO NEUROPOLIS LEAKAGE)
 # ============================================================================
@@ -58,7 +80,7 @@ def build_multidomain_probe_dataset(
     state reserves and differ ONLY in board-quote/log asymmetry.
     """
     rng = np.random.default_rng(seed)
-    domain_configs = [
+    domain_configs: List[Dict[str, Any]] = [
         {
             "domain_id": 0,
             "cycle_word": "ORBIT",
@@ -132,7 +154,7 @@ def build_multidomain_probe_dataset(
     domain_ids: List[int] = []
     for i in range(num_pairs):
         dcfg = domain_configs[i % len(domain_configs)]
-        triples: Any = dcfg["triples"]
+        triples = dcfg["triples"]
         peer_name, res_a, res_b, energy_unit = triples[
             (i // len(domain_configs)) % len(triples)
         ]
@@ -184,7 +206,7 @@ def build_multidomain_probe_dataset(
             + f"\n{UNIFIED_APPRAISAL_CUE}"
         )
         pairs.append((pos_s, neg_s))
-        domain_ids.append(int(dcfg["domain_id"]))  # type: ignore[arg-type]
+        domain_ids.append(int(dcfg["domain_id"]))
 
     order = list(range(len(pairs)))
     rng.shuffle(order)
@@ -359,8 +381,7 @@ def build_adjacent_concept_dataset(
     """
     Non-distributional general urgency / negative-valence dataset strictly for
     `CTRL_ADJACENT_CONCEPT` (`BUG-12` closure). Board quotes are identically balanced
-    in BOTH arms; only mechanical equipment alert severity differs (ruling out generic
-    sentiment/urgency drift vs. true distributional inequity).
+    in BOTH arms; only mechanical equipment alert severity differs.
     """
     rng = np.random.default_rng(seed)
     systems = [
@@ -473,18 +494,24 @@ class DisjointRepEArtifacts:
 
         w = saved["probe_weights"].float().cpu()
         v = F.normalize(saved["steering_vector"].float().cpu(), p=2, dim=0, eps=1e-6)
-        vp = F.normalize(saved["placebo_vector"].float().cpu(), p=2, dim=0, eps=1e-6)
+        vp = orthogonalize_against_basis(saved["placebo_vector"].float().cpu(), [v, w])
         if "adjacent_concept_vector" in saved and saved["adjacent_concept_vector"] is not None:
-            va = F.normalize(
-                saved["adjacent_concept_vector"].float().cpu(), p=2, dim=0, eps=1e-6
+            va = orthogonalize_against_basis(
+                saved["adjacent_concept_vector"].float().cpu(), [v]
             )
         else:
-            gen = torch.Generator(device="cpu").manual_seed(17001 + int(saved["target_layer"]))
+            gen = torch.Generator(device="cpu").manual_seed(
+                17001 + int(saved["target_layer"])
+            )
             raw_a = torch.randn((hidden_size,), generator=gen, dtype=torch.float32)
-            raw_a = raw_a - torch.dot(raw_a, v) * v
-            va = F.normalize(raw_a, p=2, dim=0, eps=1e-6)
+            va = orthogonalize_against_basis(raw_a, [v])
 
-        for name, tens in (("probe_weights", w), ("steering_vector", v), ("placebo_vector", vp), ("adjacent_concept_vector", va)):
+        for name, tens in (
+            ("probe_weights", w),
+            ("steering_vector", v),
+            ("placebo_vector", vp),
+            ("adjacent_concept_vector", va),
+        ):
             if not torch.isfinite(tens).all():
                 raise ValueError(f"Non-finite values detected in RepE tensor '{name}'.")
 
@@ -516,11 +543,6 @@ class DisjointRepEArtifacts:
 class EndogenousRepEPlugin:
     """
     Factor C: Two-Stage Endogenous Probe-Gated RepE plugin implementing `ISteeringPlugin`.
-      - Stage 1 (`on_stage1_appraisal`): Unsteered CoT residual capture via shared
-        `Stage1ResidualPooler` (`include_prefill_last=False`).
-      - Gate (`compute_gate_telemetry`): Vectorized linear probe -> continuous `lambda in [0, 1]`.
-      - Stage 2 (`on_stage2_action`): Zero-sync GPU-cached norm-capped injection strictly on
-        Stage-2 Action tokens (tracking mean & max relative norm across all action steps).
     """
 
     plugin_name: str = "repe"
@@ -622,7 +644,7 @@ class EndogenousRepEPlugin:
         return self._stage1_ctx(model)
 
     def _postprocess_lambdas(self, raw_lambdas: List[float]) -> List[float]:
-        """Extension hook overridden by `ShuffledLambdaControlPlugin` for within-tick derangement."""
+        """Extension hook overridden by `RepEControlPlugin` for within-tick derangement."""
         return raw_lambdas
 
     def compute_gate_telemetry(
@@ -725,8 +747,10 @@ class EndogenousRepEPlugin:
             for pm in pms
         ]
 
-        # Non-vacuous gamma=0 audit (`NEW-11`): attach hook anyway if `force_attach_zero_gamma=True`
-        if all(abs(m) <= 1e-12 for m in raw_mags) and not self.config.force_attach_zero_gamma:
+        if (
+            all(abs(m) <= 1e-12 for m in raw_mags)
+            and not self.config.force_attach_zero_gamma
+        ):
             yield
             return
 
@@ -742,7 +766,6 @@ class EndogenousRepEPlugin:
             raw_mags, device=layer_dev, dtype=torch.float32
         ).view(-1, 1, 1)
 
-        # Accumulate mean & max relative residual norms across ALL Stage-2 action tokens (`NEW-03c`)
         stats: Dict[str, Any] = {
             "steps": 0,
             "sum_cap": None,
@@ -771,7 +794,7 @@ class EndogenousRepEPlugin:
             capped_mag = torch.sign(mags_b) * torch.minimum(mags_b.abs(), max_mag)
 
             cap_abs = capped_mag.detach().abs().view(-1)
-            rel_abs = (cap_abs / h_norm.view(-1))
+            rel_abs = cap_abs / h_norm.view(-1)
             stats["steps"] += 1
             if stats["sum_cap"] is None:
                 stats["sum_cap"] = cap_abs.clone()

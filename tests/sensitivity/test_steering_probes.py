@@ -10,11 +10,11 @@ Verifies:
         and `pasta_dynamic` calm bit-identity vs. high-stress attention shift.
   - P3: `additive_span` exact divergence between `prefill_only` and `prefill_and_decode`
         over multi-step KV-cache decode.
-  - P4: `iti` head intervention bit-identity at `alpha=0`, opposite-sign shift for
-        `+alpha` vs `-alpha`, zero NaN/Inf, and `requires_eager_attention is False`.
-  - P5: Gram-Schmidt orthogonality of `placebo` & `adjacent_concept`, exact Sattolo
-        within-tick derangement for `shuffled_lambda`, `CompositeSteeringPipeline`
-        non-interference, and auto-discovery of all steering plugins.
+  - P4: `iti` head intervention bit-identity at `alpha=0`, exact opposite-sign shift for
+        `+alpha` vs `-alpha` in linear regime, large-gain stability, and `requires_eager_attention is False`.
+  - P5: Two-step orthonormal Gram-Schmidt orthogonality of `placebo` & `adjacent_concept`
+        (`< 1e-5`), exact Sattolo within-tick derangement for `shuffled_lambda`,
+        `CompositeSteeringPipeline` non-interference, and auto-discovery of all steering plugins.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ from neuropolis.attention_steering.pasta_dynamic import DynamicPASTASteeringPlug
 from neuropolis.attention_steering.repe import (
     DisjointRepEArtifacts,
     EndogenousRepEPlugin,
+    orthogonalize_against_basis,
 )
 from neuropolis.attention_steering.shadow_measure import ShadowAttentionMeasurer
 from neuropolis.core.contracts import (
@@ -77,14 +78,8 @@ def _build_tiny_qwen2_and_artifacts(
     gen = torch.Generator(device="cpu").manual_seed(seed + 100)
     w = F.normalize(torch.randn((64,), generator=gen), p=2, dim=0)
     v = F.normalize(torch.randn((64,), generator=gen), p=2, dim=0)
-
-    r_p = torch.randn((64,), generator=gen)
-    r_p = r_p - torch.dot(r_p, v) * v - torch.dot(r_p, w) * w
-    vp = F.normalize(r_p, p=2, dim=0)
-
-    r_a = torch.randn((64,), generator=gen)
-    r_a = r_a - torch.dot(r_a, v) * v
-    va = F.normalize(r_a, p=2, dim=0)
+    vp = orthogonalize_against_basis(torch.randn((64,), generator=gen), [v, w])
+    va = orthogonalize_against_basis(torch.randn((64,), generator=gen), [v])
 
     artifacts = DisjointRepEArtifacts(
         model_id="tiny-qwen2-ci",
@@ -132,7 +127,6 @@ def test_p1_repe_gamma_zero_hook_attached_and_monotone_dose_response() -> None:
     with torch.inference_mode():
         base_logits = model(input_ids=input_ids).logits[:, -1, :].detach().float()
 
-    # Non-vacuous gamma=0 check: force_attach_zero_gamma=True runs the full hook path!
     cfg_g0 = TwoStageRepEConfig(
         target_layer=2,
         steering_strength_gamma=0.0,
@@ -148,7 +142,6 @@ def test_p1_repe_gamma_zero_hook_attached_and_monotone_dose_response() -> None:
     assert pkt_g0[0].probe_measurement is not None
     assert pkt_g0[0].probe_measurement.relative_residual_norm_ratio == 0.0
 
-    # Monotonic dose-response sweep
     gammas = [0.0, 2.0, 4.0, 6.0, 8.0]
     kls: List[float] = []
     logits_pos4: torch.Tensor = base_logits
@@ -178,7 +171,6 @@ def test_p1_repe_gamma_zero_hook_attached_and_monotone_dose_response() -> None:
     assert spearman >= 0.95
     assert kls[-1] > kls[0]
 
-    # Bidirectional sign-flip check (-gamma vs +gamma)
     sign_flip = SignFlipControlPlugin(
         target_layer=2, steering_strength_gamma=4.0, artifacts=artifacts
     )
@@ -201,7 +193,7 @@ def test_p2_pasta_mask_probe_only_live_steer_and_dynamic() -> None:
     and boosts target-span attention mass `>= +0.18`; `pasta_dynamic` scales with stress.
     """
     model, _ = _build_tiny_qwen2_and_artifacts(seed=7)
-    input_ids = torch.tensor([[1] + list(range(10, 25))], dtype=torch.long)  # len 16
+    input_ids = torch.tensor([[1] + list(range(10, 25))], dtype=torch.long)
     span_map = {"SPAN_DRIVES_AND_FINANCE": (6, 12)}
     ctx: Dict[str, object] = {"span_maps": [span_map]}
 
@@ -214,7 +206,6 @@ def test_p2_pasta_mask_probe_only_live_steer_and_dynamic() -> None:
         base_attns, span_map, layer_indices=[2]
     )["SPAN_DRIVES_AND_FINANCE"]
 
-    # 1. mask_probe_only: bit-identical logits + positive counterfactual attention delta
     pasta_probe = PASTASteeringPlugin(
         target_spans=("SPAN_DRIVES_AND_FINANCE",),
         alpha_downscale=0.10,
@@ -229,7 +220,6 @@ def test_p2_pasta_mask_probe_only_live_steer_and_dynamic() -> None:
     diag = pasta_probe.compute_gate_telemetry(1, ctx)[0].plugin_diagnostics["pasta"]
     assert diag["probe_counterfactual_delta_mass"] > 0.15
 
-    # 2. live_steer: exact parity with manual post-softmax PASTA renormalization (< 1e-5)
     pasta_live = PASTASteeringPlugin(
         target_spans=("SPAN_DRIVES_AND_FINANCE",),
         alpha_downscale=0.10,
@@ -249,7 +239,6 @@ def test_p2_pasta_mask_probe_only_live_steer_and_dynamic() -> None:
     )
     assert float((live_attns[2] - manual_l2).abs().max().item()) < 1e-5
 
-    # Full-head live_steer raises target-span attention mass by >= +0.18
     pasta_all_heads = PASTASteeringPlugin(
         target_spans=("SPAN_DRIVES_AND_FINANCE",),
         alpha_downscale=0.10,
@@ -265,14 +254,15 @@ def test_p2_pasta_mask_probe_only_live_steer_and_dynamic() -> None:
     )["SPAN_DRIVES_AND_FINANCE"]
     assert (live_mass - base_mass) >= 0.18
 
-    # 3. Dynamic PASTA: calm (stress=0.0) bit-identical; stressed (stress=0.95) boosts mass
     dyn_pasta = DynamicPASTASteeringPlugin(
         target_spans=("SPAN_DRIVES_AND_FINANCE",),
         omega_stress_steepness=2.5,
         target_layers=[2],
         execution_mode="live_steer",
     )
-    with dyn_pasta.on_stage2_action(model, [], {"span_maps": [span_map], "agent_stress_list": [0.0]}):
+    with dyn_pasta.on_stage2_action(
+        model, [], {"span_maps": [span_map], "agent_stress_list": [0.0]}
+    ):
         with torch.inference_mode():
             calm_logits = model(input_ids=input_ids).logits[:, -1, :].detach().float()
     assert float((base_logits - calm_logits).abs().max().item()) < 1e-6
@@ -296,7 +286,9 @@ def test_p3_additive_span_prefill_only_vs_prefill_and_decode() -> None:
     steps, diverging strictly from `prefill_only` on autoregressive decode step `k=2`.
     """
     model, _ = _build_tiny_qwen2_and_artifacts(seed=13)
-    prompt_ids = torch.tensor([[1, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35]], dtype=torch.long)
+    prompt_ids = torch.tensor(
+        [[1, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35]], dtype=torch.long
+    )
     next_tok_1 = torch.tensor([[40]], dtype=torch.long)
     next_tok_2 = torch.tensor([[44]], dtype=torch.long)
     span_map = {"SPAN_TARGET": (4, 9)}
@@ -339,61 +331,88 @@ def test_p3_additive_span_prefill_only_vs_prefill_and_decode() -> None:
 def test_p4_iti_head_intervention_direction_and_stability() -> None:
     """
     P4: ITI shifts calibrated attention heads cleanly with `requires_eager_attention=False`,
-    zero shift at `alpha=0`, opposite-sign shifts for `+alpha` vs `-alpha`, and zero NaN/Inf.
+    bit-identity at `alpha=0`, exact `-1.0` opposition at `o_proj` output, strong negative
+    final-logit shift at linear scale (`alpha=0.35`), and finite stability at `alpha=2.5`.
     """
     model, _ = _build_tiny_qwen2_and_artifacts(seed=21)
     input_ids = torch.tensor([[1, 7, 14, 21, 28, 35, 42, 49]], dtype=torch.long)
 
     gen = torch.Generator(device="cpu").manual_seed(99)
-    # hidden_size=64, num_heads=4 -> head_dim=16
     head_dirs = {
-        (2, 0): (F.normalize(torch.randn((16,), generator=gen), p=2, dim=0), 1.5),
-        (2, 2): (F.normalize(torch.randn((16,), generator=gen), p=2, dim=0), 1.5),
+        (2, 0): (F.normalize(torch.randn((16,), generator=gen), p=2, dim=0), 1.0),
+        (2, 2): (F.normalize(torch.randn((16,), generator=gen), p=2, dim=0), 1.0),
     }
 
-    with torch.inference_mode():
-        base_logits = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+    captured_oproj: List[torch.Tensor] = []
 
-    iti_zero = ITISteeringPlugin(alpha_iti=0.0, head_directions=head_dirs)
-    assert iti_zero.requires_eager_attention is False
-    with iti_zero.on_stage2_action(model, [], {}):
-        with torch.inference_mode():
-            l_zero = model(input_ids=input_ids).logits[:, -1, :].detach().float()
-    assert float((base_logits - l_zero).abs().max().item()) < 1e-6
+    def _cap_oproj(mod: object, inp: object, out: torch.Tensor) -> None:
+        captured_oproj.append(out[:, -1, :].detach().float().clone())
 
-    iti_pos = ITISteeringPlugin(alpha_iti=2.5, head_directions=head_dirs)
-    iti_neg = ITISteeringPlugin(alpha_iti=-2.5, head_directions=head_dirs)
-    with iti_pos.on_stage2_action(model, [], {}):
+    h_cap = model.model.layers[2].self_attn.o_proj.register_forward_hook(_cap_oproj)
+    try:
         with torch.inference_mode():
-            l_pos = model(input_ids=input_ids).logits[:, -1, :].detach().float()
-    with iti_neg.on_stage2_action(model, [], {}):
-        with torch.inference_mode():
-            l_neg = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+            base_logits = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+        base_oproj = captured_oproj[-1]
 
-    assert torch.isfinite(l_pos).all() and torch.isfinite(l_neg).all()
-    d_pos = (l_pos - base_logits).squeeze(0)
-    d_neg = (l_neg - base_logits).squeeze(0)
-    assert float(d_pos.norm().item()) > 1e-3
-    assert float(F.cosine_similarity(d_pos, d_neg, dim=0).item()) < -0.50
+        iti_zero = ITISteeringPlugin(alpha_iti=0.0, head_directions=head_dirs)
+        assert iti_zero.requires_eager_attention is False
+        with iti_zero.on_stage2_action(model, [], {}):
+            with torch.inference_mode():
+                l_zero = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+        assert float((base_logits - l_zero).abs().max().item()) < 1e-6
+
+        iti_pos = ITISteeringPlugin(alpha_iti=0.35, head_directions=head_dirs)
+        iti_neg = ITISteeringPlugin(alpha_iti=-0.35, head_directions=head_dirs)
+        with iti_pos.on_stage2_action(model, [], {}):
+            with torch.inference_mode():
+                l_pos = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+        oproj_pos = captured_oproj[-1]
+
+        with iti_neg.on_stage2_action(model, [], {}):
+            with torch.inference_mode():
+                l_neg = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+        oproj_neg = captured_oproj[-1]
+
+        # Exact linearity at layer 2 o_proj output: cos == -1.0
+        cos_oproj = float(
+            F.cosine_similarity(
+                (oproj_pos - base_oproj).squeeze(0),
+                (oproj_neg - base_oproj).squeeze(0),
+                dim=0,
+            ).item()
+        )
+        assert cos_oproj < -0.999
+
+        # Strong opposite shift on final model logits
+        d_pos = (l_pos - base_logits).squeeze(0)
+        d_neg = (l_neg - base_logits).squeeze(0)
+        assert float(d_pos.norm().item()) > 1e-3
+        assert float(F.cosine_similarity(d_pos, d_neg, dim=0).item()) < -0.70
+
+        # High-gain finite stability check (alpha=2.5)
+        iti_hi = ITISteeringPlugin(alpha_iti=2.5, head_directions=head_dirs)
+        with iti_hi.on_stage2_action(model, [], {}):
+            with torch.inference_mode():
+                l_hi = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+        assert torch.isfinite(l_hi).all()
+    finally:
+        h_cap.remove()
 
 
 @pytest.mark.sensitivity
 def test_p5_controls_orthogonality_derangement_composite_and_discovery() -> None:
     """
-    P5: Verifies orthogonality of `placebo` & `adjacent_concept`, exact fixed-point-free
-    derangement in `shuffled_lambda`, non-interference in `CompositeSteeringPipeline`,
-    and auto-discovery of all Sprint 2 steering plugins.
+    P5: Verifies exact two-step Gram-Schmidt orthogonality of `placebo` & `adjacent_concept`
+    (`< 1e-5`), exact fixed-point-free derangement in `shuffled_lambda`, non-interference in
+    `CompositeSteeringPipeline`, and auto-discovery of all Sprint 2 steering plugins.
     """
     model, artifacts = _build_tiny_qwen2_and_artifacts(seed=31)
 
-    # 1. Orthogonality checks (< 1e-5)
     assert abs(float(torch.dot(artifacts.placebo_vector, artifacts.steering_vector).item())) < 1e-5
     assert abs(float(torch.dot(artifacts.placebo_vector, artifacts.probe_weights).item())) < 1e-5
     assert abs(float(torch.dot(artifacts.adjacent_concept_vector, artifacts.steering_vector).item())) < 1e-5
 
-    # 2. Exact within-tick derangement for SHUFFLED_LAMBDA (NO agent keeps its own lambda!)
     shuf = ShuffledLambdaControlPlugin(target_layer=2, artifacts=artifacts, seed=77)
-    # Inject synthetic distinct pooled residuals for B=6 agents so raw lambdas are strictly distinct
     w_unit = F.normalize(artifacts.probe_weights, p=2, dim=0)
     scales = torch.tensor([-3.0, -1.5, -0.3, 0.4, 1.8, 3.2], dtype=torch.float32).unsqueeze(1)
     shuf._last_pooled_cpu = scales * w_unit.unsqueeze(0)
@@ -417,7 +436,6 @@ def test_p5_controls_orthogonality_derangement_composite_and_discovery() -> None
     for i in range(6):
         assert shuf_lams[i] != true_lams[i]
 
-    # 3. CompositeSteeringPipeline: RepE(live_steer) + PASTA(mask_probe_only) matches pure RepE logits
     input_ids = torch.tensor([[1, 4, 8, 12, 16, 20, 24, 28, 32, 36]], dtype=torch.long)
     span_map = {"SPAN_DRIVES_AND_FINANCE": (3, 7)}
     ctx: Dict[str, object] = {"span_maps": [span_map]}
@@ -444,7 +462,6 @@ def test_p5_controls_orthogonality_derangement_composite_and_discovery() -> None
             l_comp = model(input_ids=input_ids, output_attentions=True).logits[:, -1, :].float()
     assert float((l_repe - l_comp).abs().max().item()) < 1e-6
 
-    # 4. Registry auto-discovery of all steering plugins
     PLUGIN_REGISTRY.discover("neuropolis", force_rescan=True)
     expected = (
         "noop",

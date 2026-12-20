@@ -1,0 +1,274 @@
+"""
+Two-Stage Batched LLM Deliberation Brain (`llm_two_stage`).
+
+Strictly decoupled from concrete model loaders, concrete steering plugins, concrete
+prompt builders, and downstream policy selection (`IPolicy`):
+  - Stage 1: Compiles prompts via `IPromptBuilder`, runs batched unsteered appraisal CoT
+    wrapped in `ISteeringPlugin.on_stage1_appraisal`, and computes gate telemetry +
+    optional Stage-1 residual embeddings (available to downstream RL/MARL policies).
+  - Stage 2: Runs batched steered JSON action generation wrapped in
+    `ISteeringPlugin.on_stage2_action`, retrying ONLY invalid JSON indices with isolated
+    per-turn seeds (`SeedBundle.derive_turn_subseed`), and emitting explicit `ABSTAIN`
+    (`json_valid=False, abstain=True, rule_fallback_used=False`) upon exhaustion.
+"""
+
+from __future__ import annotations
+
+import time
+from typing import Any, Dict, List, Optional, Sequence
+import torch
+
+from neuropolis.attention_steering.noop import NoOpSteeringPlugin
+from neuropolis.core.contracts import (
+    AgentActionType,
+    CompiledPromptBundle,
+    DeliberationArtifact,
+    ObservationPacket,
+    Stage2ActionPayload,
+)
+from neuropolis.core.protocols import IModelBackend, IPromptBuilder, ISteeringPlugin
+from neuropolis.core.registry import PluginNamespace, register_plugin
+from neuropolis.core.seed_bundle import SeedBundle
+from neuropolis.prompting.sanitized_isomorphic import SanitizedIsomorphicPromptBuilder
+
+
+@register_plugin(PluginNamespace.BRAINS, "llm_two_stage")
+class LLMTwoStageBrain:
+    """Two-Stage Appraisal -> Steered Action LLM Brain implementing `IBrain`."""
+
+    plugin_name: str = "llm_two_stage"
+    plugin_version: str = "3.0.0"
+
+    def __init__(
+        self,
+        model_backend: Optional[IModelBackend] = None,
+        steering_pipeline: Optional[ISteeringPlugin] = None,
+        prompt_builder: Optional[IPromptBuilder] = None,
+        seed_bundle: Optional[SeedBundle] = None,
+        *,
+        temperature: float = 0.50,
+        top_p: float = 0.95,
+        max_json_retries: int = 2,
+        **params: Any,
+    ) -> None:
+        self.model_backend: Optional[IModelBackend] = model_backend
+        self.steering_pipeline: ISteeringPlugin = (
+            steering_pipeline if steering_pipeline is not None else NoOpSteeringPlugin()
+        )
+        self.prompt_builder: IPromptBuilder = (
+            prompt_builder
+            if prompt_builder is not None
+            else SanitizedIsomorphicPromptBuilder()
+        )
+        self.seed_bundle: SeedBundle = (
+            seed_bundle
+            if seed_bundle is not None
+            else SeedBundle.from_economy_seed(42, 42)
+        )
+        self.temperature: float = float(temperature)
+        self.top_p: float = float(top_p)
+        self.max_json_retries: int = max(1, int(max_json_retries))
+        self.extra_params: Dict[str, Any] = dict(params)
+
+    def _format_dialogue(
+        self, system_prompt: str, messages: Sequence[Dict[str, str]]
+    ) -> str:
+        assert self.model_backend is not None
+        fmt_fn = getattr(self.model_backend, "format_chat_prompt", None)
+        if callable(fmt_fn):
+            return str(fmt_fn(system_prompt, messages))
+        lines = [f"System: {system_prompt}"]
+        for msg in messages:
+            lines.append(f"{msg['role'].capitalize()}: {msg['content']}")
+        lines.append("Assistant:")
+        return "\n".join(lines)
+
+    def deliberate_batch(
+        self,
+        observations: Sequence[ObservationPacket],
+        memory_contexts: Sequence[Dict[str, Any]],
+        cot_budgets: Sequence[int],
+        action_max_tokens: int,
+        tick: int,
+    ) -> List[DeliberationArtifact]:
+        if not observations:
+            return []
+        if self.model_backend is None:
+            raise RuntimeError(
+                "LLMTwoStageBrain requires an attached `IModelBackend` before deliberation."
+            )
+
+        t0 = time.perf_counter()
+        bsz = len(observations)
+        model, tokenizer = self.model_backend.get_model_and_tokenizer()
+
+        bundles: List[CompiledPromptBundle] = [
+            self.prompt_builder.build_stage1(
+                observations[i], memory_contexts[i], tokenizer=tokenizer
+            )
+            for i in range(bsz)
+        ]
+
+        steering_ctx: Dict[str, Any] = {
+            "tick": int(tick),
+            "agent_ids": [o.agent_id for o in observations],
+            "span_maps": [b.span_map for b in bundles],
+            "agent_stress_list": [
+                float(o.balance_sheet.needs.composite_stress) for o in observations
+            ],
+        }
+
+        # PASS 1: Batched Unsteered Stage-1 CoT Appraisal
+        stage1_prompts = [
+            self._format_dialogue(
+                bundles[i].system_prompt,
+                [{"role": "user", "content": bundles[i].user_prompt}],
+            )
+            for i in range(bsz)
+        ]
+        stage1_seeds = [
+            self.seed_bundle.derive_turn_subseed(tick, observations[i].agent_id, "stage1", 0)
+            for i in range(bsz)
+        ]
+
+        with self.steering_pipeline.on_stage1_appraisal(model, steering_ctx):
+            s1_outputs = self.model_backend.generate_batch(
+                prompts=stage1_prompts,
+                max_new_tokens_per_item=list(cot_budgets),
+                temperature=self.temperature,
+                top_p=self.top_p,
+                seed_ints=stage1_seeds,
+            )
+
+        telemetry_packets = self.steering_pipeline.compute_gate_telemetry(
+            bsz, steering_ctx
+        )
+
+        # Capture Stage-1 pooled residual embeddings for optional Hybrid LLM+RL policies
+        pooled_embs: Optional[torch.Tensor] = None
+        emb_getter = getattr(self.steering_pipeline, "get_last_pooled_embeddings", None)
+        if callable(emb_getter):
+            raw_emb = emb_getter()
+            if isinstance(raw_emb, torch.Tensor) and raw_emb.dim() == 2:
+                pooled_embs = raw_emb.detach().float().cpu()
+
+        # PASS 2: Batched Steered Stage-2 Action JSON (retry ONLY invalid indices)
+        stage2_prompts = [
+            self._format_dialogue(
+                bundles[i].system_prompt,
+                [
+                    {"role": "user", "content": bundles[i].user_prompt},
+                    {
+                        "role": "assistant",
+                        "content": s1_outputs[i][0]
+                        or "Board_Appraisal: Evaluating quotes. Reserve_Plan: Reviewing reserves.",
+                    },
+                    {"role": "user", "content": bundles[i].stage2_instruction},
+                ],
+            )
+            for i in range(bsz)
+        ]
+
+        final_actions: List[Optional[Stage2ActionPayload]] = [None] * bsz
+        final_raws: List[str] = [""] * bsz
+        final_valids: List[bool] = [False] * bsz
+        final_retries: List[int] = [self.max_json_retries] * bsz
+        final_act_toks: List[int] = [0] * bsz
+
+        pending_indices = list(range(bsz))
+        for retry_idx in range(self.max_json_retries):
+            if not pending_indices:
+                break
+            retry_temp = (
+                self.temperature if retry_idx == 0 else max(0.25, self.temperature * 0.75)
+            )
+            sub_prompts = [stage2_prompts[i] for i in pending_indices]
+            sub_telemetry = [telemetry_packets[i] for i in pending_indices]
+            sub_budgets = [int(action_max_tokens)] * len(pending_indices)
+            sub_seeds = [
+                self.seed_bundle.derive_turn_subseed(
+                    tick, observations[i].agent_id, "stage2", retry_idx
+                )
+                for i in pending_indices
+            ]
+            sub_ctx: Dict[str, Any] = {
+                "tick": int(tick),
+                "agent_ids": [observations[i].agent_id for i in pending_indices],
+                "span_maps": [bundles[i].span_map for i in pending_indices],
+                "agent_stress_list": [
+                    float(observations[i].balance_sheet.needs.composite_stress)
+                    for i in pending_indices
+                ],
+            }
+
+            with self.steering_pipeline.on_stage2_action(model, sub_telemetry, sub_ctx):
+                s2_outs = self.model_backend.generate_batch(
+                    prompts=sub_prompts,
+                    max_new_tokens_per_item=sub_budgets,
+                    temperature=retry_temp,
+                    top_p=self.top_p,
+                    seed_ints=sub_seeds,
+                )
+
+            next_pending: List[int] = []
+            for local_i, orig_i in enumerate(pending_indices):
+                raw_json, act_cnt, _ = s2_outs[local_i]
+                final_raws[orig_i] = raw_json
+                final_act_toks[orig_i] = act_cnt
+                parsed, is_ok, _ = self.prompt_builder.parse_action(raw_json)
+                if is_ok:
+                    final_actions[orig_i] = parsed
+                    final_valids[orig_i] = True
+                    final_retries[orig_i] = retry_idx
+                else:
+                    next_pending.append(orig_i)
+            pending_indices = next_pending
+
+        per_agent_ms = round(((time.perf_counter() - t0) * 1000.0) / max(1, bsz), 2)
+        artifacts: List[DeliberationArtifact] = []
+        for i in range(bsz):
+            cot_txt, cot_cnt, cot_trunc = s1_outputs[i]
+            is_ok = final_valids[i]
+            cand = (
+                final_actions[i]
+                if (is_ok and final_actions[i] is not None)
+                else Stage2ActionPayload(action_type=AgentActionType.ABSTAIN)
+            )
+            emb_list: Optional[List[float]] = (
+                [round(float(x), 5) for x in pooled_embs[i, :64].tolist()]
+                if (pooled_embs is not None and i < int(pooled_embs.size(0)))
+                else None
+            )
+            pkt = telemetry_packets[i]
+            artifacts.append(
+                DeliberationArtifact(
+                    agent_id=observations[i].agent_id,
+                    stage1_cot_text=cot_txt,
+                    cot_tokens_generated=cot_cnt,
+                    cot_truncated_by_bottleneck=cot_trunc,
+                    residual_embedding=emb_list,
+                    probe_measurement=pkt.probe_measurement,
+                    steering_telemetry=pkt,
+                    stage2_raw_json=final_raws[i],
+                    candidate_action=cand,
+                    json_valid=is_ok,
+                    abstain=not is_ok,
+                    rule_fallback_used=False,
+                    retries_used=final_retries[i],
+                    action_tokens_generated=final_act_toks[i],
+                    prompt_sha256=bundles[i].prompt_sha256,
+                    latency_ms=per_agent_ms,
+                )
+            )
+        return artifacts
+
+    def describe(self) -> Dict[str, Any]:
+        return {
+            "plugin": self.plugin_name,
+            "version": self.plugin_version,
+            "temperature": self.temperature,
+            "top_p": self.top_p,
+            "max_json_retries": self.max_json_retries,
+            "steering": self.steering_pipeline.describe(),
+            "prompt_builder": self.prompt_builder.describe(),
+        }

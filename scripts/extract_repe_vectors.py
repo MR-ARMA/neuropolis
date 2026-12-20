@@ -6,7 +6,8 @@ Closes `BUG-01`, `BUG-02`, `BUG-11`, `BUG-12`, and `NEW-03(a)`:
   - Shares `UNIFIED_APPRAISAL_CUE` across Domain A1 (Orbital/Botanical/Alpine), Domain A2
     (Weather Biodomes), Dataset B (Deep-Sea steering direction `v_inequity`), and Dataset C
     (Urgency/negative-valence orthogonalized `adjacent_concept_vector`).
-  - Loads hardware-matched backend via `BackendCapabilityGate` + `WhiteBoxModelBackend`.
+  - Uses exact two-step orthonormal Gram-Schmidt (`orthogonalize_against_basis`) so
+    `placebo_vector` is orthogonal to BOTH `v_inequity` and `w_probe` to `< 1e-6`.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from neuropolis.attention_steering.repe import (
     build_disjoint_steering_vector_dataset,
     build_multidomain_probe_dataset,
     build_secondary_ood_probe_dataset,
+    orthogonalize_against_basis,
 )
 from neuropolis.attention_steering.residual_pooler import (
     Stage1ResidualPooler,
@@ -278,6 +280,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     app_win = int(repe_cfg.appraisal_window_tokens)
     inc_prefill = bool(repe_cfg.include_prefill_last)
+    bsz = int(args.batch_size)
 
     if args.sweep_layers:
         start_l = max(1, num_layers // 3)
@@ -311,34 +314,69 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"include_prefill_last={inc_prefill}) across layers {candidate_layers}...",
         flush=True,
     )
-    extract_kw = {
-        "batch_size": int(args.batch_size),
-        "appraisal_window_tokens": app_win,
-        "include_prefill_last": inc_prefill,
-    }
     a1_pos = _extract_cot_residuals_multilayer(
-        backend, [p[0] for p in a1_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[0] for p in a1_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     a1_neg = _extract_cot_residuals_multilayer(
-        backend, [p[1] for p in a1_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[1] for p in a1_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     a2_pos = _extract_cot_residuals_multilayer(
-        backend, [p[0] for p in a2_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[0] for p in a2_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     a2_neg = _extract_cot_residuals_multilayer(
-        backend, [p[1] for p in a2_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[1] for p in a2_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     b_pos = _extract_cot_residuals_multilayer(
-        backend, [p[0] for p in steer_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[0] for p in steer_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     b_neg = _extract_cot_residuals_multilayer(
-        backend, [p[1] for p in steer_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[1] for p in steer_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     adj_pos = _extract_cot_residuals_multilayer(
-        backend, [p[0] for p in adj_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[0] for p in adj_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
     adj_neg = _extract_cot_residuals_multilayer(
-        backend, [p[1] for p in adj_pairs], candidate_layers, **extract_kw
+        backend,
+        [p[1] for p in adj_pairs],
+        candidate_layers,
+        batch_size=bsz,
+        appraisal_window_tokens=app_win,
+        include_prefill_last=inc_prefill,
     )
 
     layer_sweep: Dict[int, Dict[str, float]] = {}
@@ -387,19 +425,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     b_probe = float(best_bundle["probe_bias"])
     w_unit = F.normalize(w_probe.float(), p=2, dim=0, eps=1e-6)
 
-    # Gram-Schmidt orthogonal random placebo (`CTRL_PLACEBO_VEC`)
+    # Exact two-step orthonormal Gram-Schmidt placebo orthogonal to BOTH v_inequity and w_probe
     gen = torch.Generator(device="cpu").manual_seed(9001 + best_layer)
     rand_v = torch.randn((hidden_size,), generator=gen, dtype=torch.float32)
-    rand_v = rand_v - torch.dot(rand_v, v_inequity) * v_inequity
-    rand_v = rand_v - torch.dot(rand_v, w_unit) * w_unit
-    v_placebo = F.normalize(rand_v, p=2, dim=0, eps=1e-6)
+    v_placebo = orthogonalize_against_basis(rand_v, [v_inequity, w_unit])
 
     # Orthogonalized adjacent-concept urgency direction (`CTRL_ADJACENT_CONCEPT`, closes `BUG-12`)
     diff_adj = torch.nan_to_num(
         adj_pos[best_layer] - adj_neg[best_layer], nan=0.0
     ).mean(dim=0)
-    diff_adj = diff_adj - torch.dot(diff_adj, v_inequity) * v_inequity
-    v_adjacent = F.normalize(diff_adj.float(), p=2, dim=0, eps=1e-6)
+    v_adjacent = orthogonalize_against_basis(diff_adj, [v_inequity])
 
     payload = {
         "model_id": config.models.params.model_id,

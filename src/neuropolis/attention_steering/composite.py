@@ -27,28 +27,20 @@ class CompositeSteeringPipeline:
         self.plugins: List[ISteeringPlugin] = (
             list(plugins) if plugins else [NoOpSteeringPlugin()]
         )
-
-    @property
-    def requires_whitebox(self) -> bool:
-        return any(
+        self.requires_whitebox: bool = any(
             p.requires_whitebox and p.execution_mode != "off" for p in self.plugins
         )
-
-    @property
-    def requires_eager_attention(self) -> bool:
-        return any(
+        self.requires_eager_attention: bool = any(
             p.requires_eager_attention and p.execution_mode != "off"
             for p in self.plugins
         )
-
-    @property
-    def execution_mode(self) -> str:
         modes = {p.execution_mode for p in self.plugins}
         if "live_steer" in modes:
-            return "live_steer"
-        if "mask_probe_only" in modes:
-            return "mask_probe_only"
-        return "off"
+            self.execution_mode: str = "live_steer"
+        elif "mask_probe_only" in modes:
+            self.execution_mode = "mask_probe_only"
+        else:
+            self.execution_mode = "off"
 
     @contextmanager
     def _enter_stage1(self, model: Any, context: Dict[str, Any]) -> Iterator[None]:

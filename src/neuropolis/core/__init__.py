@@ -1,4 +1,4 @@
-"""Core contracts, protocols, plugin registry, dependency container, and CRN seeding."""
+"""Core contracts, protocols, plugin registry, container, executor, and simulation engine."""
 
 from __future__ import annotations
 
@@ -52,6 +52,8 @@ from neuropolis.core.contracts import (
     TwoAssetEconomyConfig,
     TwoStageRepEConfig,
 )
+from neuropolis.core.engine import SimulationEngine, build_simulation_engine
+from neuropolis.core.executor import WaveExecutor
 from neuropolis.core.registry import (
     PLUGIN_REGISTRY,
     PluginNamespace,
@@ -103,6 +105,7 @@ __all__ = [
     "RepEMode",
     "SectoralBalanceAudit",
     "SeedBundle",
+    "SimulationEngine",
     "Stage2ActionPayload",
     "StatisticalProtocolConfig",
     "SteeringExecutionMode",
@@ -112,7 +115,9 @@ __all__ = [
     "TransitionRecord",
     "TwoAssetEconomyConfig",
     "TwoStageRepEConfig",
+    "WaveExecutor",
     "apply_factorial_cell",
+    "build_simulation_engine",
     "deep_merge_dicts",
     "load_master_config",
     "register_plugin",
