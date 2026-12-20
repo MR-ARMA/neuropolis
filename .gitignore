@@ -261,7 +261,7 @@ data/
 
 
 # Local model weights & mechanistic calibration cache
-models/
+/models/
 data/*.sqlite
 results/manifest_*.json
 results/world_state*.sqlite
@@ -287,7 +287,7 @@ build/
 # Untracked simulation outputs, datasets & local model weights
 results/
 data/
-models/
+/models/
 artifacts/
 *.sqlite
 *.sqlite3
