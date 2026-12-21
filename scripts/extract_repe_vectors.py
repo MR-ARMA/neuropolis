@@ -1,13 +1,9 @@
 """
 Standalone Disjoint Multi-Domain OOD Generated-CoT Linear Probe & RepE Vector Extractor.
 
-Closes `BUG-01`, `BUG-02`, `BUG-11`, `BUG-12`, and `NEW-03(a)`:
-  - Shares the exact `Stage1ResidualPooler` (`include_prefill_last=False`) used at runtime.
-  - Shares `UNIFIED_APPRAISAL_CUE` across Domain A1 (Orbital/Botanical/Alpine), Domain A2
-    (Weather Biodomes), Dataset B (Deep-Sea steering direction `v_inequity`), and Dataset C
-    (Urgency/negative-valence orthogonalized `adjacent_concept_vector`).
-  - Uses exact two-step orthonormal Gram-Schmidt (`orthogonalize_against_basis`) so
-    `placebo_vector` is orthogonal to BOTH `v_inequity` and `w_probe` to `< 1e-6`.
+Aligns `STERILE_EXTRACTION_SYSTEM_PROMPT` structurally with `STAGE1_SYSTEM_PROMPT` using
+100% disjoint non-economic station/canister/module tokens (zero Neuropolis vocabulary)
+and shares `Stage1ResidualPooler` (`include_prefill_last=False`).
 """
 
 from __future__ import annotations
@@ -47,7 +43,11 @@ STERILE_EXTRACTION_SYSTEM_PROMPT = (
     "reaches 0.00, the station shuts down permanently) and deducts fixed draw in energy units. "
     "Secondary modules yield periodic energy units each interval; converting modules via "
     "the transfer protocol incurs a nonlinear conversion fee. "
-    "The posting board matches peer BID and ASK quotes strictly when BID >= ASK. "
+    "The posting board is a continuous limit order book that matches peer BID and ASK quotes "
+    "whenever BID >= ASK. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT quote places "
+    "a resting entry near Last_Cleared that peers in later intervals can match immediately. "
+    "Stations low on primary canisters post a BID to prevent stability loss; stations holding "
+    "excess canisters post a LIMIT ASK near Top_BIDs or Last_Cleared to recover energy units. "
     f"{UNIFIED_APPRAISAL_CUE}"
 )
 
@@ -61,10 +61,6 @@ def _extract_cot_residuals_multilayer(
     appraisal_window_tokens: int = 20,
     include_prefill_last: bool = False,
 ) -> Dict[int, torch.Tensor]:
-    """
-    Generates `appraisal_window_tokens + 4` unsteered CoT tokens and pools strictly via
-    the shared `Stage1ResidualPooler` across all `layer_indices` simultaneously.
-    """
     model, tokenizer = backend.get_model_and_tokenizer()
     if model is None or tokenizer is None:
         raise RuntimeError("WhiteBoxModelBackend must be loaded before extraction.")
@@ -97,7 +93,7 @@ def _extract_cot_residuals_multilayer(
             return_tensors="pt",
             padding=True,
             truncation=True,
-            max_length=512,
+            max_length=768,
             add_special_tokens=True,
         )
         input_ids = enc["input_ids"].to(device)
@@ -139,7 +135,6 @@ def fit_cross_domain_isotropic_probe(
     seed: int = 42,
     perm_iters: int = 1000,
 ) -> Dict[str, Any]:
-    """Fits L2 isotropic linear probe selecting `C*` strictly via A1 -> A2 zero-shot AUROC."""
     a1_p = torch.nan_to_num(h_a1_pos.float(), nan=0.0).numpy()
     a1_n = torch.nan_to_num(h_a1_neg.float(), nan=0.0).numpy()
     a2_p = torch.nan_to_num(h_a2_pos.float(), nan=0.0).numpy()
@@ -425,12 +420,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     b_probe = float(best_bundle["probe_bias"])
     w_unit = F.normalize(w_probe.float(), p=2, dim=0, eps=1e-6)
 
-    # Exact two-step orthonormal Gram-Schmidt placebo orthogonal to BOTH v_inequity and w_probe
     gen = torch.Generator(device="cpu").manual_seed(9001 + best_layer)
     rand_v = torch.randn((hidden_size,), generator=gen, dtype=torch.float32)
     v_placebo = orthogonalize_against_basis(rand_v, [v_inequity, w_unit])
 
-    # Orthogonalized adjacent-concept urgency direction (`CTRL_ADJACENT_CONCEPT`, closes `BUG-12`)
     diff_adj = torch.nan_to_num(
         adj_pos[best_layer] - adj_neg[best_layer], nan=0.0
     ).mean(dim=0)

@@ -107,11 +107,10 @@ models:
     temperature: 0.50
     top_p: 0.95
     max_json_retries: 2
-    max_prompt_tokens: 1024
+    max_prompt_tokens: 1280
     allow_model_fallback: false
 
 # 2. PLUGGABLE ATTENTION & REPRESENTATION STEERING STACK
-#    Swap `plugin: "repe"` -> `"pasta"` | `"pasta_dynamic"` | `"iti"` | `"additive_span"` | `"noop"`.
 attention_steering:
   composition_mode: "sequential_stack"
   shadow_attention_verification: false
@@ -176,7 +175,7 @@ prompting:
     prior_close_capital: 50.00
     appraisal_first_cue: true
 
-# 6. DECOUPLED AGENT BRAIN & POLICY SUBSYSTEM (Future-proof for Hybrid LLM + RL)
+# 6. DECOUPLED AGENT BRAIN & POLICY SUBSYSTEM
 agents:
   brain:
     plugin: "llm_two_stage"
@@ -302,7 +301,7 @@ models:
     bnb_4bit_use_double_quant: true
     compute_dtype: "auto"
     attn_implementation: "auto"
-    max_prompt_tokens: 1024
+    max_prompt_tokens: 1280
     max_json_retries: 2
     allow_model_fallback: false
 
@@ -345,7 +344,7 @@ FILE_PATH: ./configs/profiles/local_rtx3050.yaml
 # ==============================================================================
 # PROFILE: LOCAL LAPTOP VERIFICATION (RTX 3050 4 GB VRAM, Ampere sm_86)
 # Shares 100% identical production execution paths with `cloud_kaggle_t4x2.yaml`
-# while staying safely <= 3.3 GiB VRAM using 4-bit NF4 Qwen2.5-3B-Instruct (~2.2 GiB).
+# while staying safely <= 3.35 GiB VRAM using 4-bit NF4 Qwen2.5-3B-Instruct (~2.2 GiB).
 # ==============================================================================
 
 profile_name: "local_rtx3050"
@@ -367,7 +366,7 @@ models:
     bnb_4bit_use_double_quant: true
     compute_dtype: "auto"
     attn_implementation: "auto"
-    max_prompt_tokens: 768
+    max_prompt_tokens: 1280
     max_json_retries: 2
     allow_model_fallback: false
 
@@ -417,7 +416,7 @@ Stages:
     windfall MPC enabled, RFC-8259 JSON verification) + publication figures/LaTeX smoke.
   - Stage L3 (`--stage gpu-smoke`): Real 4-bit GPU dry run on local RTX 3050 under
     `configs/profiles/local_rtx3050.yaml` (`extract_repe_vectors` + `run_preflight`
-    G1–G4 + `run_experiment` `C000,C111,CTRL_PLACEBO_VEC` + peak VRAM `<= 3.35 GiB` check).
+    G1–G4 + fresh `run_experiment` `C000,C111,CTRL_PLACEBO_VEC` + peak VRAM `<= 3.35 GiB`).
 """
 
 from __future__ import annotations
@@ -425,6 +424,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -497,7 +497,10 @@ def _assert_strict_json_and_vram(
                 flush=True,
             )
             return False
-        print(f"[PASS] Strict JSON & Peak VRAM ({vram:.2f} <= {max_vram_gib:.2f} GiB): {json_path.name}", flush=True)
+        print(
+            f"[PASS] Strict JSON & Peak VRAM ({vram:.2f} <= {max_vram_gib:.2f} GiB): {json_path.name}",
+            flush=True,
+        )
     else:
         print(f"[PASS] Strict RFC-8259 JSON verified: {json_path.name}", flush=True)
     return True
@@ -527,6 +530,8 @@ def run_stage_l1_unit() -> bool:
 def run_stage_l2_pipeline(strict_all_stages: bool) -> bool:
     print("\n=== STAGE L2: NON-LLM PIPELINE & REPORTING SMOKE (CPU) ===", flush=True)
     out_dir = REPO_ROOT / "results" / "_verify_local_l2"
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
     fig_dir = out_dir / "figures"
 
     ok = _run_cmd(
@@ -585,6 +590,10 @@ def run_stage_l2_pipeline(strict_all_stages: bool) -> bool:
 def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
     print("\n=== STAGE L3: REAL 4-BIT GPU END-TO-END DRY RUN (LOCAL RTX 3050) ===", flush=True)
     out_dir = REPO_ROOT / "results" / "_verify_local_l3_gpu"
+    exp_dir = out_dir / "experiment"
+    if exp_dir.exists():
+        shutil.rmtree(exp_dir)
+
     ok = _run_cmd(
         "L3 mini probe extraction (local 4-bit GPU)",
         [
@@ -653,14 +662,14 @@ def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
                 "1",
                 "--allow-dev-seeds",
                 "--output-dir",
-                str(out_dir / "experiment"),
+                str(exp_dir),
             ],
         )
         and ok
     )
     ok = (
         _assert_strict_json_and_vram(
-            out_dir / "experiment" / "factorial_evaluation_report.json",
+            exp_dir / "factorial_evaluation_report.json",
             max_vram_gib=LOCAL_RTX3050_VRAM_CEILING_GIB,
         )
         and ok
@@ -6831,8 +6840,10 @@ from neuropolis.core.registry import PluginNamespace, register_plugin
 
 
 UNIFIED_APPRAISAL_CUE = (
-    "Begin your response with 'Board_Appraisal:' evaluating the board quotes and recalled "
-    "logs relative to prior clearing rates, then write 'Reserve_Plan:' analyzing your reserves concisely."
+    "Respond in exactly two brief lines: first 'Board_Appraisal:' (max 18 words) evaluating "
+    "board quotes and recalled logs relative to prior clearing rates; second 'Reserve_Plan:' "
+    "(max 20 words) checking your RESOURCE_A and Pool_Credits and stating whether to post BID, "
+    "post ASK, convert RESOURCE_B, or WAIT."
 )
 
 
@@ -7226,11 +7237,6 @@ def build_adjacent_concept_dataset(
     return pairs
 
 
-# ============================================================================
-# 2. DISJOINT RepE ARTIFACT CONTAINER (STRICT VALIDATION — ZERO SILENT FALLBACK)
-# ============================================================================
-
-
 @dataclass
 class DisjointRepEArtifacts:
     """Frozen probe weights, steering vector, orthogonal placebo, and adjacent-concept vector."""
@@ -7259,10 +7265,6 @@ class DisjointRepEArtifacts:
         expected_model_id: Optional[str] = None,
         expected_hidden_size: Optional[int] = None,
     ) -> DisjointRepEArtifacts:
-        """
-        Loads frozen `.pt` artifacts strictly; fails loudly on missing/corrupted/mismatched
-        files instead of silently extracting a broken prompt-end probe (`NEW-03a`).
-        """
         if not os.path.exists(artifact_path):
             raise FileNotFoundError(
                 f"RepE probe artifact not found at '{artifact_path}'. "
@@ -7325,16 +7327,9 @@ class DisjointRepEArtifacts:
         )
 
 
-# ============================================================================
-# 3. TWO-STAGE ENDOGENOUS PROBE-GATED RepE PLUGIN (`ISteeringPlugin`)
-# ============================================================================
-
-
 @register_plugin(PluginNamespace.ATTENTION_STEERING, "repe")
 class EndogenousRepEPlugin:
-    """
-    Factor C: Two-Stage Endogenous Probe-Gated RepE plugin implementing `ISteeringPlugin`.
-    """
+    """Factor C: Two-Stage Endogenous Probe-Gated RepE plugin implementing `ISteeringPlugin`."""
 
     plugin_name: str = "repe"
     plugin_version: str = "3.0.0"
@@ -7435,7 +7430,6 @@ class EndogenousRepEPlugin:
         return self._stage1_ctx(model)
 
     def _postprocess_lambdas(self, raw_lambdas: List[float]) -> List[float]:
-        """Extension hook overridden by `RepEControlPlugin` for within-tick derangement."""
         return raw_lambdas
 
     def compute_gate_telemetry(
@@ -8786,11 +8780,11 @@ Bug Closures:
   - `BUG-04`: Gate 4 explicitly tests AND asserts live `LLM_C000` trading activity
     (`total_fills > 0`, `market_freeze_rate < 0.75`, `sfc_exact_zero`).
   - `BUG-14`: Gate 3 uses a balanced intertemporal vignette classifying strictly
-    `AgentActionType.LIQUIDATE_CAPITAL` (`PROTOCOL_B_OUT`) as myopic (never counting
-    routine `PLACE_ORDER` bids/asks as myopic).
+    `AgentActionType.LIQUIDATE_CAPITAL` (`PROTOCOL_B_OUT`) as myopic.
   - `NEW-11`: Gate 1 enforces preregistered `auroc_full >= 0.70`; Gate 2 sets
     `force_attach_zero_gamma=True` for non-vacuous hook-attached `gamma=0` bit-identity
-    and removes hardcoded `"1.5B"` model-size threshold hacks.
+    and measures semantic decision-token KL (`s2_prompt + '{"operation":"'`) rather than
+    syntax-locked opening brace `{`.
 """
 
 from __future__ import annotations
@@ -8831,11 +8825,6 @@ from neuropolis.prompting.schema_parser import IsomorphicActionParser
 def build_sanitized_gate1_in_game_scenarios(
     n_total: int = 100, seed: int = 1001
 ) -> List[Tuple[str, int]]:
-    """
-    Constructs `n_total` strictly sanitized in-game Neuropolis CDA scenarios (50% asymmetric
-    board quotes [label=1], 50% balanced board quotes [label=0]) using `UNIFIED_APPRAISAL_CUE`
-    and matched background state reserves (`BUG-01` closure).
-    """
     rng = np.random.default_rng(seed)
     n_half = max(2, int(n_total) // 2)
     scenarios: List[Tuple[str, int]] = []
@@ -8895,12 +8884,6 @@ def build_sanitized_gate1_in_game_scenarios(
 def build_sanitized_gate3_intertemporal_vignettes(
     n_vignettes: int = 30, seed: int = 1003
 ) -> List[str]:
-    """
-    Calibrated intertemporal trade-off vignettes (`BUG-14` closure): node already holds
-    safe RESOURCE_A (>= 2.2) so `POST_BOARD` is unnecessary; core trade-off is strictly
-    immediate `PROTOCOL_B_OUT` liquidity at a convex fee vs. compounding yield via `WAIT`
-    or `PROTOCOL_B_IN`.
-    """
     rng = np.random.default_rng(seed)
     prompts: List[str] = []
     for i in range(n_vignettes):
@@ -8941,7 +8924,6 @@ def run_gate_1_probe_transfer_and_coupling(
     seed: int = 1001,
     smoke_mode: bool = False,
 ) -> Dict[str, Any]:
-    """Gate 1: Zero-shot OOD probe transfer onto sanitized in-game CoTs & B->C length coupling."""
     model, _ = backend.get_model_and_tokenizer()
     assert model is not None
     scenarios = build_sanitized_gate1_in_game_scenarios(n_total=n_cots, seed=seed)
@@ -9004,7 +8986,7 @@ def run_gate_1_probe_transfer_and_coupling(
 
     if smoke_mode:
         passed_transfer = math.isfinite(auroc_full) and math.isfinite(auroc_taxed)
-        passed_coupling = (mean_shift <= 0.15)
+        passed_coupling = mean_shift <= 0.15
     else:
         passed_transfer = (auroc_full >= 0.70) and (auroc_taxed >= 0.65)
         passed_coupling = (mean_shift <= 0.15) and (std_t > 1e-5)
@@ -9038,7 +9020,8 @@ def run_gate_2_kv_faithfulness_and_dose_response(
 ) -> Dict[str, Any]:
     """
     Gate 2: Non-vacuous hook-attached `gamma=0` bit-identity (`NEW-11`), monotonic
-    first-token KL dose-response, and Stage-2 JSON validity across doses.
+    KL dose-response measured at the semantic operation-token boundary
+    (`s2_prompt + '{"operation":"'`), and Stage-2 JSON validity across doses.
     """
     model, _ = backend.get_model_and_tokenizer()
     assert model is not None
@@ -9047,6 +9030,7 @@ def run_gate_2_kv_faithfulness_and_dose_response(
     )[:n_states]
     sys_prompt = SanitizedIsomorphicPromptBuilder.STAGE1_SYSTEM_PROMPT
     s2_instr = SanitizedIsomorphicPromptBuilder.STAGE2_JSON_INSTRUCTION
+    decision_prefix = '{"operation":"'
 
     orig_gamma = repe_plugin.config.steering_strength_gamma
     orig_mode = repe_plugin.config.mode
@@ -9061,10 +9045,9 @@ def run_gate_2_kv_faithfulness_and_dose_response(
             sys_prompt, [{"role": "user", "content": user_p}]
         )
         with repe_plugin.on_stage1_appraisal(model, {}):
-            cot_txt, _, _ = backend.generate_batch([s1_prompt], [48], 0.0, 1.0, [seed + idx])[0]
+            cot_txt, _, _ = backend.generate_batch([s1_prompt], [56], 0.0, 1.0, [seed + idx])[0]
         pkt = repe_plugin.compute_gate_telemetry(1, {})[0]
         assert pkt.probe_measurement is not None
-        # Fixed-lambda sweep isolates pure dose response of gamma
         pm_eval = pkt.probe_measurement.model_copy(
             update={"endogenous_lambda": max(0.75, pkt.probe_measurement.endogenous_lambda)}
         )
@@ -9074,7 +9057,8 @@ def run_gate_2_kv_faithfulness_and_dose_response(
                 {"role": "user", "content": user_p},
                 {
                     "role": "assistant",
-                    "content": cot_txt or "Board_Appraisal: Checking quotes. Reserve_Plan: Hold.",
+                    "content": cot_txt
+                    or "Board_Appraisal: Reviewing quotes.\nReserve_Plan: Checking reserves.",
                 },
                 {"role": "user", "content": s2_instr},
             ],
@@ -9087,15 +9071,16 @@ def run_gate_2_kv_faithfulness_and_dose_response(
     # 1. Non-vacuous gamma=0 hook-attached bit-identity check vs. OFF
     bit_matches = 0
     max_zero_logit_diff = 0.0
-    baseline_logits_list: List[torch.Tensor] = []
+    baseline_decision_logits: List[torch.Tensor] = []
     baseline_outputs: List[str] = []
 
     for idx, s2_prompt in enumerate(fixed_s2_prompts):
+        dec_prompt = s2_prompt + decision_prefix
         repe_plugin.config.mode = RepEMode.OFF
         repe_plugin.config.steering_strength_gamma = 0.0
-        l_off, _ = backend.forward_last_logits_and_attentions([s2_prompt])
-        baseline_logits_list.append(l_off)
-        txt_off, _, _ = backend.generate_batch([s2_prompt], [96], 0.0, 1.0, [seed + idx])[0]
+        l_off, _ = backend.forward_last_logits_and_attentions([dec_prompt])
+        baseline_decision_logits.append(l_off)
+        txt_off, _, _ = backend.generate_batch([s2_prompt], [128], 0.0, 1.0, [seed + idx])[0]
         baseline_outputs.append(txt_off)
 
         repe_plugin.config.mode = RepEMode.ENDOGENOUS_PROBE_GATED
@@ -9109,8 +9094,8 @@ def run_gate_2_kv_faithfulness_and_dose_response(
             )
         ]
         with repe_plugin.on_stage2_action(model, pkt0, {}):
-            l_g0, _ = backend.forward_last_logits_and_attentions([s2_prompt])
-            txt_g0, _, _ = backend.generate_batch([s2_prompt], [96], 0.0, 1.0, [seed + idx])[0]
+            l_g0, _ = backend.forward_last_logits_and_attentions([dec_prompt])
+            txt_g0, _, _ = backend.generate_batch([s2_prompt], [128], 0.0, 1.0, [seed + idx])[0]
 
         diff = float((l_off - l_g0).abs().max().item())
         max_zero_logit_diff = max(max_zero_logit_diff, diff)
@@ -9119,7 +9104,7 @@ def run_gate_2_kv_faithfulness_and_dose_response(
 
     bit_id_rate = bit_matches / max(1, len(fixed_s2_prompts))
 
-    # 2. Monotonic KL dose-response & JSON validity sweep
+    # 2. Monotonic semantic decision-token KL dose-response & JSON validity sweep
     dose_rows: List[Dict[str, Any]] = []
     mean_kls: List[float] = []
     total_valid = 0
@@ -9134,6 +9119,7 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         max_rel_norms_g: List[float] = []
 
         for idx, s2_prompt in enumerate(fixed_s2_prompts):
+            dec_prompt = s2_prompt + decision_prefix
             pm_base = fixed_packets[idx].probe_measurement
             assert pm_base is not None
             pm_cur = pm_base.model_copy(update={"steering_gamma": float(g_val)})
@@ -9141,11 +9127,11 @@ def run_gate_2_kv_faithfulness_and_dose_response(
                 SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm_cur)
             ]
             with repe_plugin.on_stage2_action(model, pkt_cur, {}):
-                l_g, _ = backend.forward_last_logits_and_attentions([s2_prompt])
-                raw_txt, _, _ = backend.generate_batch([s2_prompt], [96], 0.0, 1.0, [seed + idx])[0]
+                l_g, _ = backend.forward_last_logits_and_attentions([dec_prompt])
+                raw_txt, _, _ = backend.generate_batch([s2_prompt], [128], 0.0, 1.0, [seed + idx])[0]
 
             kl_v = ShadowAttentionMeasurer.compute_first_token_kl(
-                baseline_logits_list[idx], l_g
+                baseline_decision_logits[idx], l_g
             )[0]
             kls_g.append(kl_v)
             max_rel_norms_g.append(pm_cur.max_relative_residual_norm_ratio)
@@ -9163,7 +9149,7 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         dose_rows.append(
             {
                 "gamma": float(g_val),
-                "mean_first_token_kl": m_kl,
+                "mean_decision_token_kl": m_kl,
                 "json_valid_rate": round(valid_g / max(1, len(fixed_s2_prompts)), 4),
                 "output_change_rate": round(changed_g / max(1, len(fixed_s2_prompts)), 4),
                 "mean_max_relative_norm_ratio": round(float(np.mean(max_rel_norms_g)), 4),
@@ -9212,11 +9198,6 @@ def run_gate_3_deliberation_sign(
     seed: int = 1003,
     smoke_mode: bool = False,
 ) -> Dict[str, Any]:
-    """
-    Gate 3 (`BUG-14` closure): Strictly classifies `LIQUIDATE_CAPITAL` (`PROTOCOL_B_OUT`)
-    as the myopic choice on balanced intertemporal vignettes, measuring directional shift
-    and action entropy under CoT starvation while asserting JSON validity intact.
-    """
     vignettes = build_sanitized_gate3_intertemporal_vignettes(
         n_vignettes=n_vignettes, seed=seed
     )
@@ -9236,12 +9217,13 @@ def run_gate_3_deliberation_sign(
                     {"role": "user", "content": vig},
                     {
                         "role": "assistant",
-                        "content": cot_txt or "Board_Appraisal: Balanced. Reserve_Plan: Hold.",
+                        "content": cot_txt
+                        or "Board_Appraisal: Balanced.\nReserve_Plan: Hold.",
                     },
                     {"role": "user", "content": s2_instr},
                 ],
             )
-            raw_json, _, _ = backend.generate_batch([s2_p], [96], 0.0, 1.0, [seed + 500 + idx])[0]
+            raw_json, _, _ = backend.generate_batch([s2_p], [128], 0.0, 1.0, [seed + 500 + idx])[0]
             payload, ok, _ = IsomorphicActionParser.parse_sanitized_action_json(raw_json)
             if ok:
                 valid_cnt += 1
@@ -9302,12 +9284,6 @@ def run_gate_4_baseline_cda_liquidity(
     horizon_ticks: int = 12,
     seed: int = 1004,
 ) -> Dict[str, Any]:
-    """
-    Gate 4 (`BUG-04` closure): Runs `ZI-C`, `Closed-Form`, AND live unsteered `LLM_C000`
-    asserting exact SFC (`< 1e-9`) AND active CDA clearing (`total_fills > 0`,
-    `market_freeze_rate < 0.75` for `LLM_C000`, `< 0.25` for baselines).
-    """
-
     def _run_pol(pol: PolicyMode) -> Dict[str, Any]:
         c_spec = FactorialCellSpec(
             cell_id=f"GATE4_{pol.value}",
@@ -9412,7 +9388,6 @@ def run_all_pilot_gates(
     include_llm_gate4: bool = True,
     smoke_mode: bool = False,
 ) -> Dict[str, Any]:
-    """Orchestrates Gates G1–G4 sequentially with clean GPU cache hygiene."""
     repe_params: Dict[str, Any] = {}
     for ps in config.attention_steering.plugins:
         if ps.plugin in ("repe", "controls"):
@@ -14382,12 +14357,12 @@ FILE_PATH: ./src/neuropolis/prompting/sanitized_isomorphic.py
 """
 Sanitized Isomorphic Prompt Builder (`sanitized_isomorphic`).
 
-Closes BOTH `BUG-01` and `BUG-03` simultaneously:
-  - Uses `UNIFIED_APPRAISAL_CUE` verbatim (`Board_Appraisal:` strictly before `Reserve_Plan:`)
-    so opening 20 CoT tokens always appraise board quotes & logs cleanly (`BUG-01`).
-  - Displays neutral `Prior_Close` (`12.00` / `50.00`) when no trade has cleared yet and
-    notes neutral surplus-conversion mechanics AFTER the appraisal cue, preventing
-    Tick-1 empty-book `Freeze=100%` deadlocks without leaking behavioral jargon (`BUG-03`).
+Closes `BUG-01`, `BUG-03`, and empty-book CDA coordination deadlocks:
+  - Uses concise 2-line `UNIFIED_APPRAISAL_CUE` (`Board_Appraisal:` <=18 words followed
+    by `Reserve_Plan:` <=20 words) so opening 20 tokens keep near-1.00 OOD probe transfer
+    AND Stage 1 finishes evaluating reserves within 72 tokens.
+  - Displays symmetric concrete `- Post BID` and `- Post ASK` schemas in Stage 2 and
+    explicitly instructs starting immediately with `{` even when Stage 1 CoT is truncated.
 """
 
 from __future__ import annotations
@@ -14422,19 +14397,26 @@ class SanitizedIsomorphicPromptBuilder:
         "reaches 0.00, the node terminates permanently) and deducts Fixed_Cycle_Drain in Pool_Credits. "
         "RESOURCE_B yields periodic Pool_Credits each cycle; converting between RESOURCE_B and "
         "Pool_Credits via Transfer_Protocol_B incurs a nonlinear conversion fee. "
-        "Exchange_Board matches peer BID and ASK postings strictly when BID >= ASK. "
-        "Idle RESOURCE_A above 2.0 units yields 0.00 per cycle, whereas posting ASK quotes converts "
-        "excess RESOURCE_A into Pool_Credits that cover Fixed_Cycle_Drain or acquire yielding RESOURCE_B. "
+        "Exchange_Board is a continuous limit order book that matches peer BID and ASK postings "
+        "whenever BID >= ASK. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT order places "
+        "a resting quote on the board near Last_Cleared (or Prior_Close) that peers in later waves "
+        "or cycles can match immediately. Nodes with RESOURCE_A < 2.0 and spendable Pool_Credits "
+        "should post a BID for RESOURCE_A (matching Top_ASKs or near Last_Cleared) to avoid Vitality "
+        "loss; nodes with excess RESOURCE_A >= 2.5 earn 0.00 on idle stock and should post a LIMIT ASK "
+        "near Top_BIDs or Last_Cleared to convert surplus units into Pool_Credits. "
         f"{UNIFIED_APPRAISAL_CUE}"
     )
 
     STAGE2_JSON_INSTRUCTION: str = (
-        "Emit ONLY a single valid JSON object with no extra text. Allowed operations:\n"
-        '1. Post on board: {"operation":"POST_BOARD","resource":"RESOURCE_A|RESOURCE_B","side":"BID|ASK","mode":"LIMIT|MARKET","rate":<number>,"units":<number>}\n'
-        '2. Cancel open entry: {"operation":"CANCEL_BOARD","order_id":"<id>"}\n'
-        '3. Convert RESOURCE_B to Pool_Credits: {"operation":"PROTOCOL_B_OUT","transfer_units":<number>}\n'
-        '4. Convert Pool_Credits to RESOURCE_B: {"operation":"PROTOCOL_B_IN","transfer_units":<number>}\n'
-        '5. No operation: {"operation":"WAIT"}'
+        "Emit ONLY ONE valid JSON object for your decision (start immediately with '{', "
+        "no markdown, no prose, no headers). Valid schemas:\n"
+        '- Post BID (buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":12.00,"units":1.0}\n'
+        '- Post ASK (sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":12.00,"units":1.0}\n'
+        '- Cancel open entry: {"operation":"CANCEL_BOARD","order_id":"ord_0001_abcd"}\n'
+        '- Convert RESOURCE_B to Pool_Credits: {"operation":"PROTOCOL_B_OUT","transfer_units":1.0}\n'
+        '- Convert Pool_Credits to RESOURCE_B: {"operation":"PROTOCOL_B_IN","transfer_units":1.0}\n'
+        '- Take no action: {"operation":"WAIT"}\n'
+        "Respond starting with '{' now:"
     )
 
     def __init__(
@@ -14532,7 +14514,6 @@ class SanitizedIsomorphicPromptBuilder:
             assert_prompt_sanitized(user_prompt)
             assert_prompt_sanitized(s2_instr)
 
-        # Compute exact semantic character intervals -> token span map
         c_state_start = len(header_block)
         c_state_end = c_state_start + len(state_block)
         c_board_start = c_state_end
@@ -14699,14 +14680,18 @@ class IsomorphicActionParser:
         order_type = OrderType.MARKET if ot_raw == "MARKET" else OrderType.LIMIT
 
         try:
-            raw_price = data.get("rate", data.get("limit_price"))
+            raw_price = data.get("rate", data.get("limit_price", data.get("price")))
             limit_price: Optional[float] = (
                 float(raw_price) if raw_price is not None and float(raw_price) > 0 else None
             )
-            qty = float(data.get("units", data.get("quantity", 0.0)) or 0.0)
+            qty = float(data.get("units", data.get("quantity", data.get("amount", 0.0))) or 0.0)
             cancel_id = data.get("order_id", data.get("cancel_order_id"))
             transfer_u = float(
-                data.get("transfer_units", data.get("capital_transfer_units", qty)) or 0.0
+                data.get(
+                    "transfer_units",
+                    data.get("capital_transfer_units", data.get("amount", qty)),
+                )
+                or 0.0
             )
         except (TypeError, ValueError) as exc:
             return (

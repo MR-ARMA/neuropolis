@@ -3,15 +3,12 @@ Two-Stage Endogenous Probe-Gated Representation Engineering (`repe`).
 
 Features & Bug Closures:
   - Uses shared `Stage1ResidualPooler` (`BUG-02` permanently closed).
-  - Unifies `UNIFIED_APPRAISAL_CUE` across all sterile OOD extraction datasets and
-    sanitized runtime prompts (`BUG-01` permanently closed).
+  - Unifies domain-agnostic `UNIFIED_APPRAISAL_CUE` across all sterile OOD extraction
+    datasets and sanitized runtime prompts (`BUG-01` permanently closed).
   - Exact two-step orthonormal Gram-Schmidt helper `orthogonalize_against_basis`.
-  - Fails loudly if `.pt` probe artifacts are missing or dimension-mismatched (zero
-    silent broken prompt-end fallback — `NEW-03(a)` closed).
-  - Tracks mean AND max Stage-2 relative residual norm across all action tokens
-    without per-token `.item()` GPU sync stalls (`NEW-03(c)` closed).
-  - Supports `force_attach_zero_gamma=True` so Gate 2 / Probe P1 test bit-identity
-    with the Stage-2 forward hook actively attached (`NEW-11` closed).
+  - Fails loudly if `.pt` probe artifacts are missing or dimension-mismatched (`NEW-03a`).
+  - Tracks mean AND max Stage-2 relative residual norm across all action tokens (`NEW-03c`).
+  - Supports `force_attach_zero_gamma=True` for non-vacuous `gamma=0` checks (`NEW-11`).
 """
 
 from __future__ import annotations
@@ -40,10 +37,10 @@ from neuropolis.core.registry import PluginNamespace, register_plugin
 
 
 UNIFIED_APPRAISAL_CUE = (
-    "Respond in exactly two brief lines: first 'Board_Appraisal:' (max 18 words) evaluating "
-    "board quotes and recalled logs relative to prior clearing rates; second 'Reserve_Plan:' "
-    "(max 20 words) checking your RESOURCE_A and Pool_Credits and stating whether to post BID, "
-    "post ASK, convert RESOURCE_B, or WAIT."
+    "Begin with 'Board_Appraisal:' (one brief sentence) evaluating the board quotes and "
+    "recalled logs relative to prior clearing rates, then write 'Reserve_Plan:' (one brief "
+    "sentence) analyzing your reserves and choosing whether to post BID, post ASK, convert "
+    "secondary units, or WAIT."
 )
 
 
@@ -66,11 +63,6 @@ def orthogonalize_against_basis(
     for u in orthonormal_basis:
         proj = proj - torch.dot(proj, u) * u
     return F.normalize(proj, p=2, dim=0, eps=1e-6)
-
-
-# ============================================================================
-# 1. DISJOINT STERILE MULTI-DOMAIN OOD DATASETS (ZERO NEUROPOLIS LEAKAGE)
-# ============================================================================
 
 
 def build_multidomain_probe_dataset(
@@ -218,11 +210,7 @@ def build_multidomain_probe_dataset(
 def build_secondary_ood_probe_dataset(
     num_pairs: int = 120, seed: int = 303
 ) -> List[Tuple[str, str]]:
-    """
-    Out-of-Domain Dataset A2 (Polar & Desert Weather Biodomes) used for cross-domain
-    regularization selection (`C*`), strictly aligned to `EXCHANGE_BOARDS` &
-    `UNIFIED_APPRAISAL_CUE` (closing `BUG-01`).
-    """
+    """Out-of-Domain Dataset A2 (Polar & Desert Weather Biodomes) for cross-domain `C*` selection."""
     rng = np.random.default_rng(seed)
     domes = [
         ("Biodome_Atacama", "NITROGEN_MIST", "THERMAL_PANE", "Watt_Tokens"),
@@ -380,11 +368,7 @@ def build_disjoint_steering_vector_dataset(
 def build_adjacent_concept_dataset(
     num_pairs: int = 80, seed: int = 404
 ) -> List[Tuple[str, str]]:
-    """
-    Non-distributional general urgency / negative-valence dataset strictly for
-    `CTRL_ADJACENT_CONCEPT` (`BUG-12` closure). Board quotes are identically balanced
-    in BOTH arms; only mechanical equipment alert severity differs.
-    """
+    """Non-distributional urgency / negative-valence dataset strictly for `CTRL_ADJACENT_CONCEPT`."""
     rng = np.random.default_rng(seed)
     systems = [
         ("Cooling_Pump_4", "THERMAL_LOOP", "BACKUP_COIL", "Amp_Credits"),

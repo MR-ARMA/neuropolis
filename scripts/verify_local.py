@@ -197,7 +197,7 @@ def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
             "--profile",
             profile_path,
             "--pairs-per-split",
-            "10",
+            "18",
             "--batch-size",
             "4",
             "--output-dir",

@@ -1,12 +1,8 @@
 """
 Sanitized Isomorphic Prompt Builder (`sanitized_isomorphic`).
 
-Closes `BUG-01`, `BUG-03`, and empty-book CDA coordination deadlocks:
-  - Uses concise 2-line `UNIFIED_APPRAISAL_CUE` (`Board_Appraisal:` <=18 words followed
-    by `Reserve_Plan:` <=20 words) so opening 20 tokens keep near-1.00 OOD probe transfer
-    AND Stage 1 finishes evaluating reserves within 72 tokens.
-  - Displays symmetric concrete `- Post BID` and `- Post ASK` schemas in Stage 2 and
-    explicitly instructs starting immediately with `{` even when Stage 1 CoT is truncated.
+Uses domain-agnostic `UNIFIED_APPRAISAL_CUE`, mechanical CDA resting-order rules, and
+enum-first Stage-2 JSON schemas so 3B/7B models never hallucinate prose operation names.
 """
 
 from __future__ import annotations
@@ -52,14 +48,14 @@ class SanitizedIsomorphicPromptBuilder:
     )
 
     STAGE2_JSON_INSTRUCTION: str = (
-        "Emit ONLY ONE valid JSON object for your decision (start immediately with '{', "
-        "no markdown, no prose, no headers). Valid schemas:\n"
-        '- Post BID (buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":12.00,"units":1.0}\n'
-        '- Post ASK (sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":12.00,"units":1.0}\n'
-        '- Cancel open entry: {"operation":"CANCEL_BOARD","order_id":"ord_0001_abcd"}\n'
-        '- Convert RESOURCE_B to Pool_Credits: {"operation":"PROTOCOL_B_OUT","transfer_units":1.0}\n'
-        '- Convert Pool_Credits to RESOURCE_B: {"operation":"PROTOCOL_B_IN","transfer_units":1.0}\n'
-        '- Take no action: {"operation":"WAIT"}\n'
+        "Emit ONLY ONE valid JSON object using one of these exact operation names "
+        "(start immediately with '{', no markdown, no prose):\n"
+        '- POST_BOARD (BID/buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":12.00,"units":1.0}\n'
+        '- POST_BOARD (ASK/sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":12.00,"units":1.0}\n'
+        '- CANCEL_BOARD: {"operation":"CANCEL_BOARD","order_id":"ord_0001_abcd"}\n'
+        '- PROTOCOL_B_OUT (RESOURCE_B -> Pool_Credits): {"operation":"PROTOCOL_B_OUT","transfer_units":1.0}\n'
+        '- PROTOCOL_B_IN (Pool_Credits -> RESOURCE_B): {"operation":"PROTOCOL_B_IN","transfer_units":1.0}\n'
+        '- WAIT: {"operation":"WAIT"}\n'
         "Respond starting with '{' now:"
     )
 
