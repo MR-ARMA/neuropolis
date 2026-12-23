@@ -1,17 +1,11 @@
 """
 Pre-Flight Pilot Go/No-Go Gate Verifier (`Gates G1 through G4`).
 
-Bug Closures:
-  - `BUG-01` & `BUG-02`: Gate 1 shares `UNIFIED_APPRAISAL_CUE` and `Stage1ResidualPooler`
-    (`include_prefill_last=False`) with `extract_repe_vectors.py` and `sanitized_isomorphic.py`.
-  - `BUG-04`: Gate 4 explicitly tests AND asserts live `LLM_C000` trading activity
-    (`total_fills > 0`, `market_freeze_rate < 0.75`, `sfc_exact_zero`).
-  - `BUG-14`: Gate 3 uses a balanced intertemporal vignette classifying strictly
-    `AgentActionType.LIQUIDATE_CAPITAL` (`PROTOCOL_B_OUT`) as myopic.
-  - `NEW-11`: Gate 1 enforces preregistered `auroc_full >= 0.70`; Gate 2 sets
-    `force_attach_zero_gamma=True` for non-vacuous hook-attached `gamma=0` bit-identity
-    and measures semantic decision-token KL (`s2_prompt + '{"operation":"'`) rather than
-    syntax-locked opening brace `{`.
+v3.1 Dose-Calibration Upgrade:
+  - Expands Gate 2 default dose sweep to `gammas = (0.0, 4.0, 8.0, 12.0, 16.0, 20.0)`
+    focusing evaluation on asymmetric high-lambda states (`label == 1`) and emitting an
+    objective `recommended_gamma_star` (`max_rel_norm <= 0.25`, `json_valid >= 0.98`,
+    active `output_change_rate >= 0.25`) so 7B steering is never under-dosed.
 """
 
 from __future__ import annotations
@@ -239,22 +233,24 @@ def run_gate_2_kv_faithfulness_and_dose_response(
     backend: WhiteBoxModelBackend,
     repe_plugin: EndogenousRepEPlugin,
     *,
-    gammas: Tuple[float, ...] = (0.0, 2.0, 4.0, 6.0, 8.0),
+    gammas: Tuple[float, ...] = (0.0, 4.0, 8.0, 12.0, 16.0, 20.0),
     n_states: int = 12,
     json_valid_threshold: float = 0.98,
     seed: int = 1002,
     smoke_mode: bool = False,
 ) -> Dict[str, Any]:
     """
-    Gate 2: Non-vacuous hook-attached `gamma=0` bit-identity (`NEW-11`), monotonic
-    KL dose-response measured at the semantic operation-token boundary
-    (`s2_prompt + '{"operation":"'`), and Stage-2 JSON validity across doses.
+    Gate 2: Non-vacuous hook-attached `gamma=0` bit-identity (`NEW-11`), wide monotonic
+    dose sweep across `gammas=(0, 4, 8, 12, 16, 20)` on asymmetric high-lambda states,
+    plus automated `recommended_gamma_star` calibration readout.
     """
     model, _ = backend.get_model_and_tokenizer()
     assert model is not None
-    scenarios = build_sanitized_gate1_in_game_scenarios(
-        n_total=max(4, n_states), seed=seed
-    )[:n_states]
+    all_scenarios = build_sanitized_gate1_in_game_scenarios(
+        n_total=max(8, n_states * 2), seed=seed
+    )
+    # Focus dose-response calibration on asymmetric high-markup states (`label == 1`)
+    scenarios = [s for s in all_scenarios if s[1] == 1][:n_states]
     sys_prompt = SanitizedIsomorphicPromptBuilder.STAGE1_SYSTEM_PROMPT
     s2_instr = SanitizedIsomorphicPromptBuilder.STAGE2_JSON_INSTRUCTION
     decision_prefix = '{"operation":"'
@@ -276,7 +272,7 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         pkt = repe_plugin.compute_gate_telemetry(1, {})[0]
         assert pkt.probe_measurement is not None
         pm_eval = pkt.probe_measurement.model_copy(
-            update={"endogenous_lambda": max(0.75, pkt.probe_measurement.endogenous_lambda)}
+            update={"endogenous_lambda": max(0.85, pkt.probe_measurement.endogenous_lambda)}
         )
         s2_prompt = backend.format_chat_prompt(
             sys_prompt,
@@ -295,7 +291,6 @@ def run_gate_2_kv_faithfulness_and_dose_response(
             SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm_eval)
         )
 
-    # 1. Non-vacuous gamma=0 hook-attached bit-identity check vs. OFF
     bit_matches = 0
     max_zero_logit_diff = 0.0
     baseline_decision_logits: List[torch.Tensor] = []
@@ -331,7 +326,6 @@ def run_gate_2_kv_faithfulness_and_dose_response(
 
     bit_id_rate = bit_matches / max(1, len(fixed_s2_prompts))
 
-    # 2. Monotonic semantic decision-token KL dose-response & JSON validity sweep
     dose_rows: List[Dict[str, Any]] = []
     mean_kls: List[float] = []
     total_valid = 0
@@ -387,6 +381,26 @@ def run_gate_2_kv_faithfulness_and_dose_response(
     repe_plugin.config.mode = orig_mode
     repe_plugin.config.force_attach_zero_gamma = orig_force
 
+    # Identify objective calibrated gamma* (high behavioral shift while keeping JSON >= 98% & norm <= 0.25)
+    eff_json_thresh = 0.85 if smoke_mode else float(json_valid_threshold)
+    active_valid_doses = [
+        r
+        for r in dose_rows
+        if r["gamma"] > 0.0
+        and r["json_valid_rate"] >= eff_json_thresh
+        and r["mean_max_relative_norm_ratio"] <= repe_plugin.config.max_relative_norm_ratio + 1e-4
+    ]
+    strong_doses = [r for r in active_valid_doses if r["output_change_rate"] >= 0.25]
+    if strong_doses:
+        recommended_gamma = float(strong_doses[0]["gamma"])
+        regime_status = "ACTIVE_BEHAVIORAL_DOSE_FOUND"
+    elif active_valid_doses:
+        recommended_gamma = float(active_valid_doses[-1]["gamma"])
+        regime_status = "LOW_SHIFT_CAP_BOUNDED"
+    else:
+        recommended_gamma = float(orig_gamma)
+        regime_status = "NO_VALID_DOSE"
+
     r_g = np.argsort(np.argsort(gammas)).astype(np.float64)
     r_k = np.argsort(np.argsort(mean_kls)).astype(np.float64)
     spearman_rho = (
@@ -395,7 +409,6 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         else 0.0
     )
     overall_valid = round(total_valid / max(1, total_calls), 4)
-    eff_json_thresh = 0.85 if smoke_mode else float(json_valid_threshold)
 
     bit_ok = (bit_id_rate == 1.0) and (max_zero_logit_diff < 1e-5)
     mono_ok = (spearman_rho >= 0.90) and (mean_kls[-1] > mean_kls[0])
@@ -408,6 +421,8 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         "gamma_0_max_logit_diff": round(max_zero_logit_diff, 8),
         "spearman_rho_gamma_vs_kl": spearman_rho,
         "overall_json_valid_rate": overall_valid,
+        "recommended_gamma_star": recommended_gamma,
+        "steering_regime_status": regime_status,
         "dose_sweep": dose_rows,
         "passed_bit_identity": bool(bit_ok),
         "passed_monotonicity": bool(mono_ok),

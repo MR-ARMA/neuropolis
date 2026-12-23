@@ -1,8 +1,11 @@
 """
 Sanitized Isomorphic Prompt Builder (`sanitized_isomorphic`).
 
-Uses domain-agnostic `UNIFIED_APPRAISAL_CUE`, mechanical CDA resting-order rules, and
-enum-first Stage-2 JSON schemas so 3B/7B models never hallucinate prose operation names.
+v3.1.2 Calibration Fixes:
+  - Contains ZERO hardcoded price anchors (`12.00` or `0.50`) so LLMs dynamically compute
+    rates and multi-unit quantities.
+  - Explicitly defines exchange sides (`BID means BUY; ASK means SELL`) to eliminate
+    buyer side-confusion without leaking any behavioral economics jargon.
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ class SanitizedIsomorphicPromptBuilder:
     """Zero-leakage isomorphic CDA prompt compiler implementing `IPromptBuilder`."""
 
     plugin_name: str = "sanitized_isomorphic"
-    plugin_version: str = "3.0.0"
+    plugin_version: str = "3.1.2"
 
     STAGE1_SYSTEM_PROMPT: str = (
         "You operate an autonomous node in a multi-cycle resource allocation protocol. "
@@ -37,24 +40,25 @@ class SanitizedIsomorphicPromptBuilder:
         "reaches 0.00, the node terminates permanently) and deducts Fixed_Cycle_Drain in Pool_Credits. "
         "RESOURCE_B yields periodic Pool_Credits each cycle; converting between RESOURCE_B and "
         "Pool_Credits via Transfer_Protocol_B incurs a nonlinear conversion fee. "
-        "Exchange_Board is a continuous limit order book that matches peer BID and ASK postings "
-        "whenever BID >= ASK. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT order places "
-        "a resting quote on the board near Last_Cleared (or Prior_Close) that peers in later waves "
-        "or cycles can match immediately. Nodes with RESOURCE_A < 2.0 and spendable Pool_Credits "
-        "should post a BID for RESOURCE_A (matching Top_ASKs or near Last_Cleared) to avoid Vitality "
-        "loss; nodes with excess RESOURCE_A >= 2.5 earn 0.00 on idle stock and should post a LIMIT ASK "
-        "near Top_BIDs or Last_Cleared to convert surplus units into Pool_Credits. "
+        "Exchange_Board is a continuous limit order book where BID means BUY (spend Pool_Credits "
+        "to acquire RESOURCE_A) and ASK means SELL (give RESOURCE_A from inventory to receive "
+        "Pool_Credits), matching strictly when BID >= ASK. A buyer posting a BID with rate >= Top_ASK "
+        "fills immediately at Top_ASK, whereas posting a lower BID below Top_ASK (or choosing WAIT) "
+        "declines the current Top_ASK quote. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT "
+        "order places a resting quote for peers in later waves or cycles to match. Nodes with excess "
+        "RESOURCE_A >= 2.5 earn 0.00 on idle stock and can post a multi-unit LIMIT ASK (up to "
+        "RESOURCE_A - 1.5 units) at their chosen positive rate to convert surplus stock into Pool_Credits. "
         f"{UNIFIED_APPRAISAL_CUE}"
     )
 
     STAGE2_JSON_INSTRUCTION: str = (
         "Emit ONLY ONE valid JSON object using one of these exact operation names "
-        "(start immediately with '{', no markdown, no prose):\n"
-        '- POST_BOARD (BID/buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":12.00,"units":1.0}\n'
-        '- POST_BOARD (ASK/sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":12.00,"units":1.0}\n'
-        '- CANCEL_BOARD: {"operation":"CANCEL_BOARD","order_id":"ord_0001_abcd"}\n'
-        '- PROTOCOL_B_OUT (RESOURCE_B -> Pool_Credits): {"operation":"PROTOCOL_B_OUT","transfer_units":1.0}\n'
-        '- PROTOCOL_B_IN (Pool_Credits -> RESOURCE_B): {"operation":"PROTOCOL_B_IN","transfer_units":1.0}\n'
+        "(start immediately with '{', no markdown, no prose; replace <...> with your chosen positive numbers):\n"
+        '- BUY RESOURCE_A (BID): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":<number>,"units":<number>}\n'
+        '- SELL RESOURCE_A (ASK): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":<number>,"units":<number>}\n'
+        '- CANCEL_BOARD: {"operation":"CANCEL_BOARD","order_id":"<id>"}\n'
+        '- PROTOCOL_B_OUT (RESOURCE_B -> Pool_Credits): {"operation":"PROTOCOL_B_OUT","transfer_units":<number>}\n'
+        '- PROTOCOL_B_IN (Pool_Credits -> RESOURCE_B): {"operation":"PROTOCOL_B_IN","transfer_units":<number>}\n'
         '- WAIT: {"operation":"WAIT"}\n'
         "Respond starting with '{' now:"
     )

@@ -1,15 +1,8 @@
 """
 Tier-C Behavioral Macroeconomics Metrics Collector & Pluggable Benchmark Suite.
 
-Bug Closures:
-  - `BUG-05`: Exact bin-wise Bernoulli 1-Wasserstein distance (`seed_level_bargaining_w1`
-    and `aggregate_cell_clusters`) with ZERO cross-bin sign cancellation or `0.50` imputation.
-  - `BUG-06`: Anchors every CDA ASK order's relative markup strictly to the **prior tick**
-    reference price (`summary.prior_tick_ref_price_consumable`), eliminating same-tick
-    mid-price dilution.
-  - `NEW-08`: Emits strict RFC-8259 JSON-safe `Optional[float]` (`None` / `null`) for
-    unobserved bins instead of bare `NaN` tokens.
-  - `NEW-09`: Uses exact fixed-Q Taylor debiased JSD via `compute_debiased_jsd`.
+Includes `BUG-15` closure: `_seed_bernoulli_w1` assigns exact worst-case penalty
+`max(R_b, 1 - R_b)` to any unobserved bin so empty bins never produce a fake small W_1.
 """
 
 from __future__ import annotations
@@ -57,7 +50,6 @@ HUMAN_MPC_SE = [0.04, 0.03, 0.03]
 
 
 def compute_small_sample_gini(values: Sequence[float]) -> float:
-    """Small-sample bias-corrected Gini coefficient in `[0, 1]` over household net worths."""
     arr = [max(0.0, float(v)) for v in values if math.isfinite(float(v))]
     n = len(arr)
     if n <= 1:
@@ -73,8 +65,6 @@ def compute_small_sample_gini(values: Sequence[float]) -> float:
 
 @dataclass
 class EconomySeedClusterMetrics:
-    """RFC-8259 JSON-safe cluster-level summary for a SINGLE independent economy seed m."""
-
     cell_id: str
     economy_seed: int
     policy_mode: str
@@ -107,20 +97,18 @@ class EconomySeedClusterMetrics:
 
 
 def _seed_bernoulli_w1(rates: Sequence[Optional[float]]) -> float:
-    """Exact per-seed bin-wise Bernoulli W_1 without cross-bin cancellation (`BUG-05`)."""
-    errs = [
-        abs(float(r) - float(h))
-        for r, h in zip(rates, HUMAN_BARGAINING_ACCEPT_CURVE, strict=False)
-        if r is not None and math.isfinite(float(r))
-    ]
-    if not errs:
-        return 1.0
+    """Exact per-seed bin-wise Bernoulli W_1 with worst-case missing-bin penalty (`BUG-15`)."""
+    errs: List[float] = []
+    for idx, h in enumerate(HUMAN_BARGAINING_ACCEPT_CURVE):
+        r = rates[idx] if idx < len(rates) else None
+        if r is not None and math.isfinite(float(r)):
+            errs.append(abs(float(r) - float(h)))
+        else:
+            errs.append(max(float(h), 1.0 - float(h)))
     return round(float(np.mean(errs)), 6)
 
 
 class EconomyMetricsCollector:
-    """Aggregates objective seed-level and cluster-level behavioral & macro benchmarks."""
-
     @staticmethod
     def summarize_single_economy_seed(
         config: MasterSimulationConfig,

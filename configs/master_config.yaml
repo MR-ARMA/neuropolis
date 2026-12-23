@@ -1,17 +1,15 @@
 # ==============================================================================
-# NEUROPOLIS v3 — MASTER DECLARATIVE CONFIGURATION (Single Source of Truth)
+# NEUROPOLIS v3.1 — MASTER DECLARATIVE CONFIGURATION (Single Source of Truth)
 # Strictly validated by `MasterSimulationConfig` (`extra='forbid'`).
-# Merge with `configs/profiles/local_rtx3050.yaml` (local laptop) or
-# `configs/profiles/cloud_kaggle_t4x2.yaml` (Kaggle Dual-T4) via `--profile`.
 # ==============================================================================
 
-experiment_id: "neuropolis-v3-endogenous-repe-cda"
+experiment_id: "neuropolis-v31-endogenous-repe-cda"
 profile_name: "default"
 master_seed: 2001
 num_agents: 12
 burn_in_ticks: 3
 active_ticks: 12
-execution_strategy: "two_subwave_gpu_batch"
+execution_strategy: "adaptive_subwave_gpu_batch"
 policy_mode: "LLM_AGENT"
 
 factorial_cell:
@@ -22,7 +20,6 @@ factorial_cell:
   repe_mode: "ENDOGENOUS_PROBE_GATED"
   policy_mode: "LLM_AGENT"
 
-# 1. DUAL-BACKEND MODEL SUBSYSTEM (Auto-coupled via BackendCapabilityGate)
 models:
   backend_type: "WHITE_BOX"
   plugin: "loader_whitebox"
@@ -41,7 +38,6 @@ models:
     max_prompt_tokens: 1280
     allow_model_fallback: false
 
-# 2. PLUGGABLE ATTENTION & REPRESENTATION STEERING STACK
 attention_steering:
   composition_mode: "sequential_stack"
   shadow_attention_verification: false
@@ -54,7 +50,7 @@ attention_steering:
         mode: "ENDOGENOUS_PROBE_GATED"
         concept_name: "perceived_inequity"
         target_layer: 17
-        steering_strength_gamma: 4.50
+        steering_strength_gamma: 12.0
         probe_pooling: "early_appraisal_cot"
         appraisal_window_tokens: 20
         include_prefill_last: false
@@ -66,7 +62,6 @@ attention_steering:
         min_contrastive_pairs: 240
         force_attach_zero_gamma: false
 
-# 3. FACTOR A: BOUNDED DELIBERATION BUDGET (Toggle via `plugin: "noop"`)
 deliberation:
   plugin: "bounded_deliberation"
   enabled: true
@@ -78,7 +73,6 @@ deliberation:
     stress_decay_steepness: 3.5
     action_json_max_tokens: 96
 
-# 4. FACTOR B: EPISODIC MEMORY FRICTION (Toggle via `plugin: "noop"`)
 memory:
   plugin: "episodic_friction"
   storage_backend: "storage_sqlite_wal"
@@ -97,7 +91,6 @@ memory:
     use_neural_embeddings: false
     db_path: ":memory:"
 
-# 5. SANITIZED PROMPTING & STRICT SCHEMA SUBSYSTEM
 prompting:
   plugin: "sanitized_isomorphic"
   enforce_sanitization_firewall: true
@@ -106,7 +99,6 @@ prompting:
     prior_close_capital: 50.00
     appraisal_first_cue: true
 
-# 6. DECOUPLED AGENT BRAIN & POLICY SUBSYSTEM
 agents:
   brain:
     plugin: "llm_two_stage"
@@ -117,7 +109,6 @@ agents:
     enabled: true
     params: {}
 
-# 7. DETERMINISTIC SFC ECONOMICS, CDA MICROSTRUCTURE & SHOCKS
 economics:
   population_plugin: "stratified_two_asset"
   population_params: {}
@@ -167,7 +158,6 @@ economics:
       severity_sigma: 0.35
       persistence_rho: 0.85
 
-# 8. EVALUATION, TELEMETRY & STATISTICAL PROTOCOL
 evaluation:
   telemetry_writer: "telemetry_ringbuffer"
   telemetry_params:
@@ -197,7 +187,6 @@ evaluation:
   windfall_amount: 20.0
   windfall_horizon: 2
 
-# 9. OPEN EXTENSION MIDDLEWARE SLOT
 extensions:
   - plugin: "noop"
     enabled: true

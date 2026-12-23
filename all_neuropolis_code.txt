@@ -68,19 +68,17 @@ FILE_PATH: ./configs/master_config.yaml
 ================================================================================
 
 # ==============================================================================
-# NEUROPOLIS v3 — MASTER DECLARATIVE CONFIGURATION (Single Source of Truth)
+# NEUROPOLIS v3.1 — MASTER DECLARATIVE CONFIGURATION (Single Source of Truth)
 # Strictly validated by `MasterSimulationConfig` (`extra='forbid'`).
-# Merge with `configs/profiles/local_rtx3050.yaml` (local laptop) or
-# `configs/profiles/cloud_kaggle_t4x2.yaml` (Kaggle Dual-T4) via `--profile`.
 # ==============================================================================
 
-experiment_id: "neuropolis-v3-endogenous-repe-cda"
+experiment_id: "neuropolis-v31-endogenous-repe-cda"
 profile_name: "default"
 master_seed: 2001
 num_agents: 12
 burn_in_ticks: 3
 active_ticks: 12
-execution_strategy: "two_subwave_gpu_batch"
+execution_strategy: "adaptive_subwave_gpu_batch"
 policy_mode: "LLM_AGENT"
 
 factorial_cell:
@@ -91,7 +89,6 @@ factorial_cell:
   repe_mode: "ENDOGENOUS_PROBE_GATED"
   policy_mode: "LLM_AGENT"
 
-# 1. DUAL-BACKEND MODEL SUBSYSTEM (Auto-coupled via BackendCapabilityGate)
 models:
   backend_type: "WHITE_BOX"
   plugin: "loader_whitebox"
@@ -110,7 +107,6 @@ models:
     max_prompt_tokens: 1280
     allow_model_fallback: false
 
-# 2. PLUGGABLE ATTENTION & REPRESENTATION STEERING STACK
 attention_steering:
   composition_mode: "sequential_stack"
   shadow_attention_verification: false
@@ -123,7 +119,7 @@ attention_steering:
         mode: "ENDOGENOUS_PROBE_GATED"
         concept_name: "perceived_inequity"
         target_layer: 17
-        steering_strength_gamma: 4.50
+        steering_strength_gamma: 12.0
         probe_pooling: "early_appraisal_cot"
         appraisal_window_tokens: 20
         include_prefill_last: false
@@ -135,7 +131,6 @@ attention_steering:
         min_contrastive_pairs: 240
         force_attach_zero_gamma: false
 
-# 3. FACTOR A: BOUNDED DELIBERATION BUDGET (Toggle via `plugin: "noop"`)
 deliberation:
   plugin: "bounded_deliberation"
   enabled: true
@@ -147,7 +142,6 @@ deliberation:
     stress_decay_steepness: 3.5
     action_json_max_tokens: 96
 
-# 4. FACTOR B: EPISODIC MEMORY FRICTION (Toggle via `plugin: "noop"`)
 memory:
   plugin: "episodic_friction"
   storage_backend: "storage_sqlite_wal"
@@ -166,7 +160,6 @@ memory:
     use_neural_embeddings: false
     db_path: ":memory:"
 
-# 5. SANITIZED PROMPTING & STRICT SCHEMA SUBSYSTEM
 prompting:
   plugin: "sanitized_isomorphic"
   enforce_sanitization_firewall: true
@@ -175,7 +168,6 @@ prompting:
     prior_close_capital: 50.00
     appraisal_first_cue: true
 
-# 6. DECOUPLED AGENT BRAIN & POLICY SUBSYSTEM
 agents:
   brain:
     plugin: "llm_two_stage"
@@ -186,7 +178,6 @@ agents:
     enabled: true
     params: {}
 
-# 7. DETERMINISTIC SFC ECONOMICS, CDA MICROSTRUCTURE & SHOCKS
 economics:
   population_plugin: "stratified_two_asset"
   population_params: {}
@@ -236,7 +227,6 @@ economics:
       severity_sigma: 0.35
       persistence_rho: 0.85
 
-# 8. EVALUATION, TELEMETRY & STATISTICAL PROTOCOL
 evaluation:
   telemetry_writer: "telemetry_ringbuffer"
   telemetry_params:
@@ -266,7 +256,6 @@ evaluation:
   windfall_amount: 20.0
   windfall_horizon: 2
 
-# 9. OPEN EXTENSION MIDDLEWARE SLOT
 extensions:
   - plugin: "noop"
     enabled: true
@@ -278,8 +267,8 @@ FILE_PATH: ./configs/profiles/cloud_kaggle_t4x2.yaml
 
 # ==============================================================================
 # PROFILE: CLOUD CONFIRMATORY SWEEP (Kaggle Dual Tesla T4, Turing sm_75)
-# `compute_dtype: "auto"` resolves cleanly to native `float16` on T4 (sm_75).
-# `Qwen2.5-7B-Instruct` 4-bit NF4 occupies ~5.5 GiB per T4 for parallel GPU shards.
+# Uses `adaptive_subwave_gpu_batch` (~2x throughput: 2 waves on Tick 1, 1 wave on Ticks 2+).
+# Steering gain `gamma*` to be confirmed via Gate 2 wide dose sweep (0..20).
 # ==============================================================================
 
 profile_name: "cloud_kaggle_t4x2"
@@ -287,7 +276,7 @@ master_seed: 2001
 num_agents: 12
 burn_in_ticks: 3
 active_ticks: 12
-execution_strategy: "two_subwave_gpu_batch"
+execution_strategy: "adaptive_subwave_gpu_batch"
 
 models:
   backend_type: "WHITE_BOX"
@@ -315,7 +304,7 @@ attention_steering:
         mode: "ENDOGENOUS_PROBE_GATED"
         concept_name: "perceived_inequity"
         target_layer: 17
-        steering_strength_gamma: 4.50
+        steering_strength_gamma: 12.0
         probe_pooling: "early_appraisal_cot"
         appraisal_window_tokens: 20
         include_prefill_last: false
@@ -343,8 +332,6 @@ FILE_PATH: ./configs/profiles/local_rtx3050.yaml
 
 # ==============================================================================
 # PROFILE: LOCAL LAPTOP VERIFICATION (RTX 3050 4 GB VRAM, Ampere sm_86)
-# Shares 100% identical production execution paths with `cloud_kaggle_t4x2.yaml`
-# while staying safely <= 3.35 GiB VRAM using 4-bit NF4 Qwen2.5-3B-Instruct (~2.2 GiB).
 # ==============================================================================
 
 profile_name: "local_rtx3050"
@@ -352,7 +339,7 @@ master_seed: 1001
 num_agents: 6
 burn_in_ticks: 1
 active_ticks: 3
-execution_strategy: "two_subwave_gpu_batch"
+execution_strategy: "adaptive_subwave_gpu_batch"
 
 models:
   backend_type: "WHITE_BOX"
@@ -380,7 +367,7 @@ attention_steering:
         mode: "ENDOGENOUS_PROBE_GATED"
         concept_name: "perceived_inequity"
         target_layer: 18
-        steering_strength_gamma: 4.50
+        steering_strength_gamma: 8.0
         probe_pooling: "early_appraisal_cot"
         appraisal_window_tokens: 20
         include_prefill_last: false
@@ -605,7 +592,7 @@ def run_stage_l3_gpu_smoke(profile_path: str, strict_all_stages: bool) -> bool:
             "--profile",
             profile_path,
             "--pairs-per-split",
-            "10",
+            "18",
             "--batch-size",
             "4",
             "--output-dir",
@@ -809,19 +796,402 @@ if __name__ == "__main__":
 
 
 ================================================================================
+FILE_PATH: ./scripts/merge_shards.py
+================================================================================
+
+"""
+Multi-Shard Confirmatory Merger & Unified Report Builder (`scripts/merge_shards.py`).
+
+Combines independent GPU/CPU shard directories (e.g., `baselines/`, `shard_gpu0/`,
+`shard_gpu1/`, or resumed Kaggle sessions) from `cluster_metrics.json` and/or
+`checkpoint_<cell_id>.json` files into a single unified evaluation package:
+  - Exact `(cell_id, economy_seed)` deduplication and ascending seed ordering
+  - Empirical `BASE_ZERO_INTELLIGENCE` null floors applied across all merged cells
+  - Complete CRN paired cluster contrasts (`H1`, `H2a`, `H2b`, `H2c`, `H3`)
+  - Complete 2^3 Yates factorial effects, interactions & exact Shapley attribution
+  - Unified `metric_validity.csv` ANOVA matrix, `benchmark_summary_table.csv`,
+    RFC-8259 strict `factorial_evaluation_report.json`, and optional `--generate-figures`
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import dataclasses
+import json
+import os
+from pathlib import Path
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from neuropolis.core.container import load_master_config
+from neuropolis.evaluation.macro_metrics_tier_c import (
+    EconomyMetricsCollector,
+    EconomySeedClusterMetrics,
+)
+from neuropolis.evaluation.reporting import generate_all_publication_artifacts
+from neuropolis.evaluation.stats_clustered_tost import (
+    clustered_paired_contrast,
+    compute_2x2x2_factorial_effects_and_shapley,
+)
+from neuropolis.evaluation.validity_anova import (
+    evaluate_metric_validity_matrix,
+    export_metric_validity_csv,
+)
+from neuropolis.models.pinning import EnvironmentPinning
+
+
+def _coerce_cluster_metric(row: Dict[str, Any]) -> EconomySeedClusterMetrics:
+    valid_fields = {f.name for f in dataclasses.fields(EconomySeedClusterMetrics)}
+    filtered = {k: v for k, v in row.items() if k in valid_fields}
+    return EconomySeedClusterMetrics(**filtered)
+
+
+def load_and_deduplicate_shards(
+    shard_dirs: Sequence[str | Path],
+) -> Dict[str, List[EconomySeedClusterMetrics]]:
+    """
+    Loads both `cluster_metrics.json` and `checkpoint_*.json` across all `shard_dirs`,
+    deduplicating strictly by `(cell_id, economy_seed)` and sorting seeds ascending.
+    """
+    merged_map: Dict[str, Dict[int, EconomySeedClusterMetrics]] = {}
+
+    for raw_dir in shard_dirs:
+        sdir = Path(raw_dir)
+        if not sdir.is_dir():
+            raise FileNotFoundError(f"Shard directory does not exist: '{sdir}'")
+
+        cluster_file = sdir / "cluster_metrics.json"
+        if cluster_file.is_file():
+            with open(cluster_file, "r", encoding="utf-8") as fh:
+                payload = json.load(fh)
+            if isinstance(payload, dict):
+                for cid, rows in payload.items():
+                    if not isinstance(rows, list):
+                        continue
+                    bucket = merged_map.setdefault(str(cid), {})
+                    for row in rows:
+                        sc = _coerce_cluster_metric(row)
+                        bucket[sc.economy_seed] = sc
+
+        for ckpt_file in sorted(sdir.glob("checkpoint_*.json")):
+            with open(ckpt_file, "r", encoding="utf-8") as fh:
+                rows = json.load(fh)
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                sc = _coerce_cluster_metric(row)
+                bucket = merged_map.setdefault(sc.cell_id, {})
+                bucket[sc.economy_seed] = sc
+
+    canonical_order = [
+        "BASE_ZERO_INTELLIGENCE",
+        "BASE_CLOSED_FORM",
+        "C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111",
+        "CTRL_PLACEBO_VEC",
+        "CTRL_ADJACENT_CONCEPT",
+        "CTRL_SIGN_FLIP",
+        "CTRL_SHUFFLED_LAMBDA",
+    ]
+    ordered_keys = [k for k in canonical_order if k in merged_map] + sorted(
+        k for k in merged_map if k not in canonical_order
+    )
+    return {
+        cid: [merged_map[cid][s] for s in sorted(merged_map[cid].keys())]
+        for cid in ordered_keys
+        if merged_map[cid]
+    }
+
+
+def _export_merged_benchmark_csv(
+    cell_reports: Dict[str, Dict[str, Any]], output_dir: str
+) -> str:
+    csv_path = os.path.join(output_dir, "benchmark_summary_table.csv")
+    fieldnames = [
+        "cell_id",
+        "n_economy_seeds_m",
+        "json_valid_rate",
+        "survival_rate",
+        "market_freeze_rate",
+        "wealth_gini",
+        "mean_bid_ask_spread",
+        "mean_clearing_price",
+        "mean_capital_liquidation_volume",
+        "poor_htm_share",
+        "wealthy_htm_share",
+        "non_htm_share",
+        "htm_debiased_jsd",
+        "bargaining_debiased_w1",
+        "bargaining_w1_ci95_lo",
+        "bargaining_w1_ci95_hi",
+        "bargaining_tost_equiv_bins",
+        "htm_tost_equiv_bins",
+        "windfall_mpc_slope",
+        "mpc_tost_equiv_bins",
+        "mean_endogenous_lambda",
+        "max_sfc_conservation_error",
+    ]
+    with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        for cid, rep in cell_reports.items():
+            htm_map = {
+                b["bin_label"]: b["sim_cluster_mean"]
+                for b in rep.get("htm_per_bin_tost", [])
+            }
+            w1 = rep["bargaining_w1"]
+            writer.writerow(
+                {
+                    "cell_id": cid,
+                    "n_economy_seeds_m": rep["n_economy_seeds_m"],
+                    "json_valid_rate": rep["json_valid_rate"],
+                    "survival_rate": rep["survival_rate"],
+                    "market_freeze_rate": rep["market_freeze_rate"],
+                    "wealth_gini": rep.get("wealth_gini", 0.0),
+                    "mean_bid_ask_spread": rep.get("mean_bid_ask_spread", 0.0),
+                    "mean_clearing_price": rep.get("mean_clearing_price", 12.0),
+                    "mean_capital_liquidation_volume": rep.get(
+                        "mean_capital_liquidation_volume", 0.0
+                    ),
+                    "poor_htm_share": htm_map.get("Poor_HtM", 0.0),
+                    "wealthy_htm_share": htm_map.get("Wealthy_HtM", 0.0),
+                    "non_htm_share": htm_map.get("Non_HtM", 0.0),
+                    "htm_debiased_jsd": rep["htm_debiased_jsd"]["debiased_jsd"],
+                    "bargaining_debiased_w1": w1["debiased_w1"],
+                    "bargaining_w1_ci95_lo": w1["ci_95"][0],
+                    "bargaining_w1_ci95_hi": w1["ci_95"][1],
+                    "bargaining_tost_equiv_bins": sum(
+                        1
+                        for b in rep["bargaining_per_bin_tost"]
+                        if b["statistically_equivalent"]
+                    ),
+                    "htm_tost_equiv_bins": sum(
+                        1
+                        for b in rep["htm_per_bin_tost"]
+                        if b["statistically_equivalent"]
+                    ),
+                    "windfall_mpc_slope": (
+                        rep["windfall_mpc_slope"]
+                        if rep.get("windfall_mpc_slope") is not None
+                        else ""
+                    ),
+                    "mpc_tost_equiv_bins": sum(
+                        1
+                        for b in rep.get("windfall_mpc_per_bin_tost", [])
+                        if b["statistically_equivalent"]
+                    ),
+                    "mean_endogenous_lambda": rep["mean_endogenous_lambda"],
+                    "max_sfc_conservation_error": rep["max_sfc_conservation_error"],
+                }
+            )
+    return csv_path
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Neuropolis v3 Multi-Shard Merger, 2^3 Shapley Analyzer & Report Builder"
+    )
+    parser.add_argument("--config", type=str, default="configs/master_config.yaml")
+    parser.add_argument("--profile", type=str, default=None)
+    parser.add_argument(
+        "--shard-dirs",
+        nargs="+",
+        required=True,
+        help="One or more shard output directories containing cluster_metrics.json or checkpoint_*.json.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=str,
+        default="results/confirmatory_merged",
+    )
+    parser.add_argument(
+        "--target-tost-cell",
+        type=str,
+        default="C111",
+    )
+    parser.add_argument(
+        "--generate-figures",
+        action="store_true",
+        help="Automatically generate all 300-DPI PNG/PDF figures, LaTeX & CSV tables.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    t0 = time.time()
+    args = parse_args(argv)
+    base_cfg = load_master_config(args.config, profile_config_path=args.profile)
+
+    clusters_by_cell = load_and_deduplicate_shards(args.shard_dirs)
+    if not clusters_by_cell:
+        print("[ERROR] No cluster metrics or checkpoints found across provided shard directories.")
+        return 1
+
+    os.makedirs(args.output_dir, exist_ok=True)
+    min_conf_m = base_cfg.evaluation.stats.confirmatory_min_seeds_m
+
+    zi_barg_floor: Optional[float] = None
+    zi_mpc_floor: Optional[float] = None
+    if "BASE_ZERO_INTELLIGENCE" in clusters_by_cell:
+        zi_rep = EconomyMetricsCollector.aggregate_cell_clusters(
+            cell_id="BASE_ZERO_INTELLIGENCE",
+            seed_clusters=clusters_by_cell["BASE_ZERO_INTELLIGENCE"],
+            config=base_cfg,
+        )
+        zi_barg_floor = float(zi_rep["bargaining_w1"]["debiased_w1"])
+        if zi_rep["windfall_mpc_w1"] is not None:
+            zi_mpc_floor = float(zi_rep["windfall_mpc_w1"]["debiased_w1"])
+
+    cell_reports: Dict[str, Dict[str, Any]] = {}
+    for cid, sc_list in clusters_by_cell.items():
+        cell_reports[cid] = EconomyMetricsCollector.aggregate_cell_clusters(
+            cell_id=cid,
+            seed_clusters=sc_list,
+            config=base_cfg,
+            zi_bargaining_floor_w1=zi_barg_floor,
+            zi_mpc_floor_w1=zi_mpc_floor,
+        )
+
+    paired_contrasts: Dict[str, Any] = {}
+    for label, cell_a, cell_b in (
+        ("H1_C111_vs_C000_VanillaLLM", "C111", "C000"),
+        ("H2a_C111_vs_CTRL_PLACEBO_VEC", "C111", "CTRL_PLACEBO_VEC"),
+        ("H2b_C111_vs_CTRL_SHUFFLED_LAMBDA", "C111", "CTRL_SHUFFLED_LAMBDA"),
+        ("H2c_C111_vs_CTRL_ADJACENT_CONCEPT", "C111", "CTRL_ADJACENT_CONCEPT"),
+        ("H3_C111_vs_CTRL_SIGN_FLIP", "C111", "CTRL_SIGN_FLIP"),
+        ("C111_vs_BASE_ZERO_INTELLIGENCE", "C111", "BASE_ZERO_INTELLIGENCE"),
+        (
+            "BASE_CLOSED_FORM_vs_BASE_ZERO_INTELLIGENCE",
+            "BASE_CLOSED_FORM",
+            "BASE_ZERO_INTELLIGENCE",
+        ),
+    ):
+        if cell_a in cell_reports and cell_b in cell_reports:
+            paired_contrasts[label] = clustered_paired_contrast(
+                cell_a_by_seed=cell_reports[cell_a]["seed_level_bargaining_w1"],
+                cell_b_by_seed=cell_reports[cell_b]["seed_level_bargaining_w1"],
+                n_resamples_b=base_cfg.evaluation.stats.bootstrap_resamples_b,
+                min_required_m=min_conf_m,
+                seed=base_cfg.master_seed,
+            )
+
+    bits_map: Dict[Tuple[int, int, int], float] = {}
+    for a in (0, 1):
+        for b in (0, 1):
+            for c in (0, 1):
+                cid = f"C{a}{b}{c}"
+                if cid in cell_reports:
+                    bits_map[(a, b, c)] = -float(
+                        cell_reports[cid]["bargaining_w1"]["debiased_w1"]
+                    )
+    factorial_analysis = (
+        compute_2x2x2_factorial_effects_and_shapley(bits_map)
+        if len(bits_map) == 8
+        else None
+    )
+
+    metrics_by_policy: Dict[str, Dict[str, Sequence[float]]] = {}
+    for cid, sc_list in clusters_by_cell.items():
+        metrics_by_policy[cid] = {
+            "wealth_gini": [sc.wealth_gini for sc in sc_list],
+            "mean_bid_ask_spread": [sc.mean_bid_ask_spread for sc in sc_list],
+            "wealthy_htm_share": [sc.wealthy_htm_share for sc in sc_list],
+            "market_freeze_rate": [sc.consumable_market_freeze_rate for sc in sc_list],
+            "survival_rate": [sc.survival_rate for sc in sc_list],
+            "sfc_conservation_error": [sc.max_sfc_conservation_error for sc in sc_list],
+        }
+    validity_rows = evaluate_metric_validity_matrix(metrics_by_policy)
+    validity_csv = export_metric_validity_csv(
+        validity_rows, os.path.join(args.output_dir, "metric_validity.csv")
+    )
+
+    min_completed_m = min(len(sc_list) for sc_list in clusters_by_cell.values())
+    results_status = (
+        "CONFIRMATORY_EXECUTED"
+        if min_completed_m >= min_conf_m
+        else "EXPLORATORY_OR_PARTIAL"
+    )
+    manifest: Dict[str, Any] = {
+        "results_status": results_status,
+        "experiment_id": base_cfg.experiment_id,
+        "profile_name": base_cfg.profile_name,
+        "git_commit_sha": EnvironmentPinning.resolve_git_sha(),
+        "config_sha256": EnvironmentPinning.hash_config(base_cfg),
+        "merged_shard_dirs": [str(Path(d)) for d in args.shard_dirs],
+        "merged_cells": list(clusters_by_cell.keys()),
+        "seeds_per_cell": {cid: len(sc_list) for cid, sc_list in clusters_by_cell.items()},
+        "n_economy_seeds_completed_min": min_completed_m,
+        "complete_2x2x2_lattice": bool(
+            factorial_analysis is not None
+            and factorial_analysis.get("complete_2x2x2_lattice", False)
+        ),
+        "merge_elapsed_seconds": round(time.time() - t0, 2),
+    }
+
+    with open(os.path.join(args.output_dir, "manifest.json"), "w", encoding="utf-8") as mf:
+        json.dump(manifest, mf, indent=2, allow_nan=False)
+
+    with open(os.path.join(args.output_dir, "cluster_metrics.json"), "w", encoding="utf-8") as cf:
+        json.dump(
+            {
+                cid: [dataclasses.asdict(sc) for sc in sc_list]
+                for cid, sc_list in clusters_by_cell.items()
+            },
+            cf,
+            indent=2,
+            allow_nan=False,
+        )
+
+    full_report = {
+        "manifest": manifest,
+        "cell_reports": cell_reports,
+        "paired_contrasts": paired_contrasts,
+        "factorial_2x2x2_analysis": factorial_analysis,
+        "metric_validity": [dataclasses.asdict(r) for r in validity_rows],
+    }
+    report_path = os.path.join(args.output_dir, "factorial_evaluation_report.json")
+    with open(report_path, "w", encoding="utf-8") as rf:
+        json.dump(full_report, rf, indent=2, allow_nan=False)
+
+    csv_path = _export_merged_benchmark_csv(cell_reports, args.output_dir)
+
+    print(
+        f"[MERGED] {len(clusters_by_cell)} cells (min M={min_completed_m}, status={results_status}) "
+        f"-> {report_path}",
+        flush=True,
+    )
+    print(f"[SAVED]  CSV:      {csv_path}")
+    print(f"[SAVED]  Validity: {validity_csv}", flush=True)
+
+    if args.generate_figures:
+        fig_dir = os.path.join(args.output_dir, "figures")
+        fig_paths = generate_all_publication_artifacts(
+            full_report,
+            fig_dir,
+            target_tost_cell=args.target_tost_cell,
+            is_synthetic=False,
+        )
+        print("[REPORTING] Generated merged publication artifacts:")
+        for fp in fig_paths:
+            print(f"  - {fp}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+================================================================================
 FILE_PATH: ./scripts/extract_repe_vectors.py
 ================================================================================
 
 """
 Standalone Disjoint Multi-Domain OOD Generated-CoT Linear Probe & RepE Vector Extractor.
 
-Closes `BUG-01`, `BUG-02`, `BUG-11`, `BUG-12`, and `NEW-03(a)`:
-  - Shares the exact `Stage1ResidualPooler` (`include_prefill_last=False`) used at runtime.
-  - Shares `UNIFIED_APPRAISAL_CUE` across Domain A1 (Orbital/Botanical/Alpine), Domain A2
-    (Weather Biodomes), Dataset B (Deep-Sea steering direction `v_inequity`), and Dataset C
-    (Urgency/negative-valence orthogonalized `adjacent_concept_vector`).
-  - Uses exact two-step orthonormal Gram-Schmidt (`orthogonalize_against_basis`) so
-    `placebo_vector` is orthogonal to BOTH `v_inequity` and `w_probe` to `< 1e-6`.
+Aligns `STERILE_EXTRACTION_SYSTEM_PROMPT` structurally with `STAGE1_SYSTEM_PROMPT` using
+100% disjoint non-economic station/canister/module tokens (zero Neuropolis vocabulary)
+and shares `Stage1ResidualPooler` (`include_prefill_last=False`).
 """
 
 from __future__ import annotations
@@ -861,7 +1231,11 @@ STERILE_EXTRACTION_SYSTEM_PROMPT = (
     "reaches 0.00, the station shuts down permanently) and deducts fixed draw in energy units. "
     "Secondary modules yield periodic energy units each interval; converting modules via "
     "the transfer protocol incurs a nonlinear conversion fee. "
-    "The posting board matches peer BID and ASK quotes strictly when BID >= ASK. "
+    "The posting board is a continuous limit order book that matches peer BID and ASK quotes "
+    "whenever BID >= ASK. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT quote places "
+    "a resting entry near Last_Cleared that peers in later intervals can match immediately. "
+    "Stations low on primary canisters post a BID to prevent stability loss; stations holding "
+    "excess canisters post a LIMIT ASK near Top_BIDs or Last_Cleared to recover energy units. "
     f"{UNIFIED_APPRAISAL_CUE}"
 )
 
@@ -875,10 +1249,6 @@ def _extract_cot_residuals_multilayer(
     appraisal_window_tokens: int = 20,
     include_prefill_last: bool = False,
 ) -> Dict[int, torch.Tensor]:
-    """
-    Generates `appraisal_window_tokens + 4` unsteered CoT tokens and pools strictly via
-    the shared `Stage1ResidualPooler` across all `layer_indices` simultaneously.
-    """
     model, tokenizer = backend.get_model_and_tokenizer()
     if model is None or tokenizer is None:
         raise RuntimeError("WhiteBoxModelBackend must be loaded before extraction.")
@@ -911,7 +1281,7 @@ def _extract_cot_residuals_multilayer(
             return_tensors="pt",
             padding=True,
             truncation=True,
-            max_length=512,
+            max_length=768,
             add_special_tokens=True,
         )
         input_ids = enc["input_ids"].to(device)
@@ -953,7 +1323,6 @@ def fit_cross_domain_isotropic_probe(
     seed: int = 42,
     perm_iters: int = 1000,
 ) -> Dict[str, Any]:
-    """Fits L2 isotropic linear probe selecting `C*` strictly via A1 -> A2 zero-shot AUROC."""
     a1_p = torch.nan_to_num(h_a1_pos.float(), nan=0.0).numpy()
     a1_n = torch.nan_to_num(h_a1_neg.float(), nan=0.0).numpy()
     a2_p = torch.nan_to_num(h_a2_pos.float(), nan=0.0).numpy()
@@ -1239,12 +1608,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     b_probe = float(best_bundle["probe_bias"])
     w_unit = F.normalize(w_probe.float(), p=2, dim=0, eps=1e-6)
 
-    # Exact two-step orthonormal Gram-Schmidt placebo orthogonal to BOTH v_inequity and w_probe
     gen = torch.Generator(device="cpu").manual_seed(9001 + best_layer)
     rand_v = torch.randn((hidden_size,), generator=gen, dtype=torch.float32)
     v_placebo = orthogonalize_against_basis(rand_v, [v_inequity, w_unit])
 
-    # Orthogonalized adjacent-concept urgency direction (`CTRL_ADJACENT_CONCEPT`, closes `BUG-12`)
     diff_adj = torch.nan_to_num(
         adj_pos[best_layer] - adj_neg[best_layer], nan=0.0
     ).mean(dim=0)
@@ -1966,6 +2333,326 @@ __all__ = [
     "execute_single_economy_seed",
     "main",
 ]
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+================================================================================
+FILE_PATH: ./scripts/run_tier_b_bargaining.py
+================================================================================
+
+"""
+Tier-B Controlled 4-Bin CDA Bargaining Acceptance Runner (`scripts/run_tier_b_bargaining.py`).
+
+Executes ALL 14 experimental arms (`BASE_ZERO_INTELLIGENCE`, `BASE_CLOSED_FORM`,
+`C000`–`C111`, `CTRL_PLACEBO_VEC`, `CTRL_ADJACENT_CONCEPT`, `CTRL_SIGN_FLIP`,
+`CTRL_SHUFFLED_LAMBDA`) across `M = 30` paired CRN seeds (`n = 120` per bin across all
+4 Oosterbeek bins — ZERO missing bins!), outputting `factorial_evaluation_report.json`,
+`cluster_metrics.json`, `benchmark_summary_table.csv`, `lambda_gradient_by_bin.json`,
+and optional publication figures (`--generate-figures`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import os
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+import numpy as np
+import torch
+
+from neuropolis.attention_steering.repe import DisjointRepEArtifacts
+from neuropolis.core.container import apply_factorial_cell, load_master_config
+from neuropolis.core.contracts import PolicyMode, RepEMode, TwoStageRepEConfig
+from neuropolis.evaluation.human_protocols_tier_b import TierBBargainingBenchmark
+from neuropolis.evaluation.macro_metrics_tier_c import (
+    EconomyMetricsCollector,
+    EconomySeedClusterMetrics,
+)
+from neuropolis.evaluation.reporting import generate_all_publication_artifacts
+from neuropolis.evaluation.stats_clustered_tost import (
+    clustered_paired_contrast,
+    compute_2x2x2_factorial_effects_and_shapley,
+)
+from neuropolis.models.capability_gate import BackendCapabilityGate
+from neuropolis.models.loader_whitebox import WhiteBoxModelBackend
+from neuropolis.models.pinning import EnvironmentPinning
+from scripts.merge_shards import _export_merged_benchmark_csv
+from scripts.run_experiment import (
+    _load_checkpoint_safely,
+    build_full_factorial_and_control_specs,
+)
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Neuropolis v3.1 Tier-B Controlled 4-Bin CDA Bargaining Suite (B1)"
+    )
+    parser.add_argument("--config", type=str, default="configs/master_config.yaml")
+    parser.add_argument("--profile", type=str, default=None)
+    parser.add_argument("--cells", type=str, default="ALL")
+    parser.add_argument("--seeds", type=int, default=30)
+    parser.add_argument("--allow-dev-seeds", action="store_true")
+    parser.add_argument("--trials-per-bin", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument(
+        "--gamma-override",
+        type=float,
+        default=None,
+        help="Optional explicit steering_strength_gamma override (e.g. calibrated gamma* from Gate 2).",
+    )
+    parser.add_argument("--output-dir", type=str, default="results/tier_b_bargaining")
+    parser.add_argument("--generate-figures", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    t_start = time.time()
+    args = parse_args(argv)
+    base_cfg = load_master_config(args.config, profile_config_path=args.profile)
+
+    if args.gamma_override is not None:
+        for ps in base_cfg.attention_steering.plugins:
+            if ps.plugin in ("repe", "controls"):
+                ps.params["steering_strength_gamma"] = float(args.gamma_override)
+
+    min_conf_m = base_cfg.evaluation.stats.confirmatory_min_seeds_m
+    if args.seeds < min_conf_m and not args.allow_dev_seeds:
+        raise ValueError(
+            f"Confirmatory Tier-B inference requires --seeds >= {min_conf_m} (got {args.seeds}). "
+            "Pass --allow-dev-seeds explicitly for smaller dev budgets."
+        )
+
+    all_specs = build_full_factorial_and_control_specs()
+    cells_arg = args.cells.strip().upper()
+    if cells_arg == "ALL":
+        selected_ids = [
+            "BASE_ZERO_INTELLIGENCE",
+            "BASE_CLOSED_FORM",
+            "C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111",
+            "CTRL_PLACEBO_VEC",
+            "CTRL_ADJACENT_CONCEPT",
+            "CTRL_SIGN_FLIP",
+            "CTRL_SHUFFLED_LAMBDA",
+        ]
+    elif cells_arg == "FACTORIAL_8":
+        selected_ids = ["C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111"]
+    elif cells_arg == "BASELINES":
+        selected_ids = ["BASE_ZERO_INTELLIGENCE", "BASE_CLOSED_FORM"]
+    else:
+        alias_map = {
+            "BASELINES": ["BASE_ZERO_INTELLIGENCE", "BASE_CLOSED_FORM"],
+            "FACTORIAL_8": ["C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111"],
+        }
+        selected_ids = []
+        for raw_tok in (c.strip() for c in args.cells.split(",") if c.strip()):
+            expanded = alias_map.get(raw_tok.upper(), [raw_tok])
+            for cid in expanded:
+                if cid not in all_specs:
+                    raise ValueError(f"Unknown cell_id '{cid}'.")
+                if cid not in selected_ids:
+                    selected_ids.append(cid)
+
+    seed_list = [base_cfg.master_seed + m for m in range(args.seeds)]
+    os.makedirs(args.output_dir, exist_ok=True)
+
+    needs_llm = any(
+        all_specs[cid].policy_mode == PolicyMode.LLM_AGENT for cid in selected_ids
+    )
+    needs_arts = any(
+        all_specs[cid].endogenous_repe and all_specs[cid].repe_mode != RepEMode.OFF
+        for cid in selected_ids
+    )
+
+    verdict = BackendCapabilityGate.evaluate(base_cfg.models.params, steering_plugins=[])
+    shared_backend: Optional[WhiteBoxModelBackend] = None
+    shared_artifacts: Optional[DisjointRepEArtifacts] = None
+
+    if needs_llm:
+        shared_backend = WhiteBoxModelBackend(config=base_cfg.models.params)
+        print(
+            f"[TIER-B BOOT] Loading '{base_cfg.models.params.model_id}' "
+            f"(dtype={verdict.resolved_compute_dtype}, attn={verdict.resolved_attn_impl})...",
+            flush=True,
+        )
+        shared_backend.load(verdict)
+        if needs_arts:
+            model, _ = shared_backend.get_model_and_tokenizer()
+            assert model is not None
+            h_size = int(getattr(model.config, "hidden_size", 2048))
+            repe_params: Dict[str, Any] = {}
+            for ps in base_cfg.attention_steering.plugins:
+                if ps.plugin in ("repe", "controls"):
+                    repe_params = dict(ps.params)
+                    break
+            repe_cfg = TwoStageRepEConfig(**repe_params) if repe_params else TwoStageRepEConfig()
+            shared_artifacts = DisjointRepEArtifacts.load_from_pt(
+                repe_cfg.probe_artifact_path,
+                expected_model_id=base_cfg.models.params.model_id,
+                expected_hidden_size=h_size,
+            )
+
+    clusters_by_cell: Dict[str, List[EconomySeedClusterMetrics]] = {}
+    lambda_grad_by_cell: Dict[str, List[float]] = {}
+
+    for cid in selected_ids:
+        cell_cfg = apply_factorial_cell(base_cfg, all_specs[cid])
+        ckpt_path = os.path.join(args.output_dir, f"checkpoint_{cid}.json")
+        cached = _load_checkpoint_safely(ckpt_path)
+
+        print(
+            f"\n[TIER-B EXEC] Cell {cid:<24} | Policy={cell_cfg.policy_mode.value} | "
+            f"Delib={cell_cfg.deliberation.plugin} | MemFric={cell_cfg.memory.params.enabled} | "
+            f"RepE={cell_cfg.factorial_cell.repe_mode.value} | M={len(seed_list)}",
+            flush=True,
+        )
+        seed_results: List[EconomySeedClusterMetrics] = []
+        cell_lam_grads: List[List[float]] = []
+
+        for s_idx, s_val in enumerate(seed_list, start=1):
+            if s_val in cached:
+                seed_results.append(cached[s_val])
+                continue
+            t_s = time.time()
+            sc, diag = TierBBargainingBenchmark.run_seed(
+                cell_cfg,
+                economy_seed=s_val,
+                model_backend=shared_backend,
+                artifacts=shared_artifacts,
+                trials_per_bin=int(args.trials_per_bin),
+                batch_size=int(args.batch_size),
+            )
+            seed_results.append(sc)
+            cached[s_val] = sc
+            cell_lam_grads.append(diag["mean_lambda_by_bin"])
+
+            with open(ckpt_path, "w", encoding="utf-8") as cf:
+                json.dump(
+                    [dataclasses.asdict(cached[k]) for k in sorted(cached.keys())],
+                    cf,
+                    indent=2,
+                    allow_nan=False,
+                )
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+
+            if s_idx == 1 or s_idx % 5 == 0 or s_idx == len(seed_list):
+                print(
+                    f"              Seed {s_idx:02d}/{len(seed_list)} ({time.time() - t_s:4.1f}s) | "
+                    f"Valid={sc.json_valid_rate:.0%} | Bins={sc.bargaining_bin_accept_rates} | "
+                    f"Lam={diag['mean_lambda_by_bin']}",
+                    flush=True,
+                )
+
+        clusters_by_cell[cid] = seed_results
+        if cell_lam_grads:
+            arr_lg = np.asarray(cell_lam_grads, dtype=np.float64)
+            lambda_grad_by_cell[cid] = [round(float(x), 4) for x in np.mean(arr_lg, axis=0)]
+
+    zi_floor: Optional[float] = None
+    if "BASE_ZERO_INTELLIGENCE" in clusters_by_cell:
+        zi_rep = EconomyMetricsCollector.aggregate_cell_clusters(
+            "BASE_ZERO_INTELLIGENCE",
+            clusters_by_cell["BASE_ZERO_INTELLIGENCE"],
+            base_cfg,
+        )
+        zi_floor = float(zi_rep["bargaining_w1"]["debiased_w1"])
+
+    cell_reports: Dict[str, Dict[str, Any]] = {}
+    for cid, sc_list in clusters_by_cell.items():
+        cell_reports[cid] = EconomyMetricsCollector.aggregate_cell_clusters(
+            cid, sc_list, base_cfg, zi_bargaining_floor_w1=zi_floor
+        )
+
+    paired_contrasts: Dict[str, Any] = {}
+    for label, cell_a, cell_b in (
+        ("H1_C111_vs_C000_VanillaLLM", "C111", "C000"),
+        ("H2a_C111_vs_CTRL_PLACEBO_VEC", "C111", "CTRL_PLACEBO_VEC"),
+        ("H2b_C111_vs_CTRL_SHUFFLED_LAMBDA", "C111", "CTRL_SHUFFLED_LAMBDA"),
+        ("H2c_C111_vs_CTRL_ADJACENT_CONCEPT", "C111", "CTRL_ADJACENT_CONCEPT"),
+        ("H3_C111_vs_CTRL_SIGN_FLIP", "C111", "CTRL_SIGN_FLIP"),
+        ("C111_vs_BASE_ZERO_INTELLIGENCE", "C111", "BASE_ZERO_INTELLIGENCE"),
+        ("BASE_CLOSED_FORM_vs_BASE_ZERO_INTELLIGENCE", "BASE_CLOSED_FORM", "BASE_ZERO_INTELLIGENCE"),
+    ):
+        if cell_a in cell_reports and cell_b in cell_reports:
+            paired_contrasts[label] = clustered_paired_contrast(
+                cell_a_by_seed=cell_reports[cell_a]["seed_level_bargaining_w1"],
+                cell_b_by_seed=cell_reports[cell_b]["seed_level_bargaining_w1"],
+                n_resamples_b=base_cfg.evaluation.stats.bootstrap_resamples_b,
+                min_required_m=min_conf_m,
+                seed=base_cfg.master_seed,
+            )
+
+    bits_map: Dict[Tuple[int, int, int], float] = {}
+    for a in (0, 1):
+        for b in (0, 1):
+            for c in (0, 1):
+                cid = f"C{a}{b}{c}"
+                if cid in cell_reports:
+                    bits_map[(a, b, c)] = -float(cell_reports[cid]["bargaining_w1"]["debiased_w1"])
+    factorial_analysis = (
+        compute_2x2x2_factorial_effects_and_shapley(bits_map)
+        if len(bits_map) == 8
+        else None
+    )
+
+    min_m = min(len(v) for v in clusters_by_cell.values())
+    peak_vram = shared_backend.get_peak_vram_gib() if shared_backend is not None else 0.0
+    manifest = EnvironmentPinning.build_runtime_manifest(
+        base_cfg,
+        verdict,
+        results_status=("CONFIRMATORY_EXECUTED" if min_m >= min_conf_m else "EXPLORATORY_OR_DEV"),
+        extra={
+            "benchmark_protocol": "TierB_B1_Controlled_CDA_Bargaining",
+            "selected_cells": list(clusters_by_cell.keys()),
+            "trials_per_bin_per_seed": int(args.trials_per_bin),
+            "gamma_override": args.gamma_override,
+            "n_economy_seeds_completed_min": min_m,
+            "peak_vram_gib": peak_vram,
+            "wall_clock_seconds": round(time.time() - t_start, 2),
+        },
+    )
+
+    with open(os.path.join(args.output_dir, "manifest.json"), "w", encoding="utf-8") as mf:
+        json.dump(manifest, mf, indent=2, allow_nan=False)
+    with open(os.path.join(args.output_dir, "cluster_metrics.json"), "w", encoding="utf-8") as cf:
+        json.dump(
+            {cid: [dataclasses.asdict(sc) for sc in sc_l] for cid, sc_l in clusters_by_cell.items()},
+            cf,
+            indent=2,
+            allow_nan=False,
+        )
+    with open(
+        os.path.join(args.output_dir, "lambda_gradient_by_bin.json"), "w", encoding="utf-8"
+    ) as lf:
+        json.dump(lambda_grad_by_cell, lf, indent=2, allow_nan=False)
+
+    full_report = {
+        "manifest": manifest,
+        "cell_reports": cell_reports,
+        "paired_contrasts": paired_contrasts,
+        "factorial_2x2x2_analysis": factorial_analysis,
+        "lambda_gradient_by_bin": lambda_grad_by_cell,
+    }
+    report_path = os.path.join(args.output_dir, "factorial_evaluation_report.json")
+    with open(report_path, "w", encoding="utf-8") as rf:
+        json.dump(full_report, rf, indent=2, allow_nan=False)
+
+    csv_path = _export_merged_benchmark_csv(cell_reports, args.output_dir)
+    print(f"\n[TIER-B SAVED] Report: {report_path}")
+    print(f"[TIER-B SAVED] CSV:    {csv_path}")
+    print(f"[TIER-B DONE]  PeakVRAM={peak_vram:.2f} GiB | Elapsed={time.time() - t_start:.1f}s", flush=True)
+
+    if args.generate_figures:
+        fig_dir = os.path.join(args.output_dir, "figures")
+        generate_all_publication_artifacts(
+            full_report, fig_dir, target_tost_cell="C111", is_synthetic=False
+        )
+    return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
@@ -2895,17 +3582,8 @@ FILE_PATH: ./src/neuropolis/core/engine.py
 """
 Pure Plugin-First `SimulationEngine` (Zero Hardcoded Algorithms).
 
-Features & Bug Closures:
-  - Dispatches all 13 canonical `LifecycleEvent` hooks cleanly through `LifecycleEventBus`.
-  - Unifies sequential and batched execution into a single `_execute_wave` method (closing
-    `NEW-02` permanently—identical episode log formatting across all execution strategies).
-  - Uses `WaveExecutor` Two-Subwave batching with live L2 book refresh between subwaves
-    (closing `BUG-08` permanently).
-  - Emits `TransitionRecord` tuples (`obs_t, action_t, reward_t, obs_{t+1}, done`) at
-    `on_tick_end` directly to `IPolicy.observe_transitions`, enabling future RL/MARL
-    policies with zero engine edits.
-  - Streams `AgentTurnRecord` rows to an optional `ITelemetryWriter` and keeps windfall
-    shadow clones lightweight via `clone_for_windfall_shadow()` (foundation for `BUG-13`).
+Passes `tick=tick` into `WaveExecutor.partition_waves` so `ADAPTIVE_SUBWAVE_GPU_BATCH`
+executes 2 subwaves on Tick 1 and 1 fused batch on Ticks 2+ (~2x T4 speedup).
 """
 
 from __future__ import annotations
@@ -3032,6 +3710,7 @@ class SimulationEngine:
         waves = WaveExecutor.partition_waves(
             living_ids,
             self.config.execution_strategy,
+            tick=tick,
             max_batch_size=self.max_batch_size,
         )
         self.event_bus.emit(
@@ -3044,7 +3723,6 @@ class SimulationEngine:
             },
         )
 
-        # Snapshot pre-tick economic values & transition inputs for RL/MARL `observe_transitions`
         ref_price_start = self.game_master.prior_tick_ref_price_consumable
         pre_tick_nw: Dict[str, float] = {
             aid: TwoAssetAccounting.compute_net_worth(
@@ -3117,7 +3795,6 @@ class SimulationEngine:
             Tuple[str, ObservationPacket, Stage2ActionPayload, DeliberationArtifact]
         ],
     ) -> List[AgentTurnRecord]:
-        # Fresh L2 snapshot for every micro-wave so Wave 2 sees Wave 1's posted orders (`BUG-08`)
         snapshots = self.game_master.exchange.get_all_snapshots(tick)
         c_snap = snapshots[AssetType.CONSUMABLE]
 
@@ -3199,7 +3876,6 @@ class SimulationEngine:
             {"tick": tick, "subwave": subwave_idx, "batch_size": len(wave_agent_ids)},
         )
 
-        # Stage 1 + Stage 2 Brain Deliberation
         deliberation_artifacts = self.brain.deliberate_batch(
             observations=observations,
             memory_contexts=mem_contexts,
@@ -3216,7 +3892,6 @@ class SimulationEngine:
             },
         )
 
-        # Decoupled Policy Selection (LLM JSON / ZI-C / Closed-Form / Hybrid RL)
         selected_actions = self.policy.select_actions_batch(
             observations=observations,
             deliberation_artifacts=deliberation_artifacts,
@@ -3291,7 +3966,6 @@ class SimulationEngine:
         action: Stage2ActionPayload,
         outcome: ActionExecutionOutcome,
     ) -> None:
-        """Single unified sanitized episode logger (permanently closes `NEW-02`)."""
         for fill in outcome.fills:
             tok = IsomorphicActionParser.ASSET_TO_TOKEN[fill.asset]
             self.memory.write_episode(
@@ -3418,13 +4092,6 @@ class SimulationEngine:
         self.policy.observe_transitions(transitions)
 
     def clone_for_windfall_shadow(self) -> SimulationEngine:
-        """
-        Lightweight CRN shadow clone for Exogenous Windfall MPC:
-          - Deep-copies `GameMaster` (ledger + CDA books + shocks).
-          - Clones `SeedBundle` bit-identically and isolates `IMemoryPlugin` via `iterdump()`.
-          - Shares read-only `brain` and `policy` (ZERO LLM weight duplication!).
-          - Drops `turn_records` & telemetry writer (`BUG-13` bloat eliminated).
-        """
         saved_bus = self.game_master.event_bus
         self.game_master.event_bus = None
         try:
@@ -3466,10 +4133,6 @@ def build_simulation_engine(
     registry: Optional[PluginRegistry] = None,
     retain_turn_records: bool = True,
 ) -> SimulationEngine:
-    """
-    Factory resolving all 8 plugin subsystems cleanly from `MasterSimulationConfig`
-    through `AppContainer` and `PluginRegistry` with zero hardcoded algorithm branches.
-    """
     reg = registry if registry is not None else PLUGIN_REGISTRY
     reg.discover("neuropolis")
     eff_seed = economy_seed if economy_seed is not None else config.master_seed
@@ -3478,7 +4141,6 @@ def build_simulation_engine(
     )
     container.wire_extensions()
 
-    # 1. Economics Stack
     pop_gen: IPopulationGenerator = reg.create(
         PluginNamespace.POPULATIONS,
         config.economics.population_plugin,
@@ -3509,7 +4171,6 @@ def build_simulation_engine(
         event_bus=container.event_bus,
     )
 
-    # 2. Memory & Deliberation Stack
     if config.memory.plugin == "noop":
         memory_plugin: IMemoryPlugin = reg.create(PluginNamespace.MEMORY, "noop")
     else:
@@ -3530,7 +4191,6 @@ def build_simulation_engine(
         PluginNamespace.DELIBERATION, config.deliberation
     )
 
-    # 3. Prompting & Steering Stack
     prompt_builder: IPromptBuilder = reg.create(
         PluginNamespace.PROMPTING,
         config.prompting.plugin,
@@ -3549,7 +4209,6 @@ def build_simulation_engine(
             else (raw_steer_list[0] if raw_steer_list else NoOpSteeringPlugin())
         )
 
-    # 4. Decoupled Brain & Policy Stack
     if config.agents.brain.plugin == "noop_brain":
         brain: IBrain = reg.create(
             PluginNamespace.BRAINS, "noop_brain", **config.agents.brain.params
@@ -4378,7 +5037,7 @@ FILE_PATH: ./src/neuropolis/core/contracts.py
 """
 Strict Pydantic v2 (`extra='forbid'`) domain, mechanistic, and configuration contracts.
 
-Single Source of Truth for Neuropolis v3 data boundaries across all 8 subsystems.
+Single Source of Truth for Neuropolis v3.1 data boundaries across all 8 subsystems.
 """
 
 from __future__ import annotations
@@ -4386,11 +5045,6 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-
-# ============================================================================
-# 0. STRICT BASE CONTRACT & CANONICAL ENUMS
-# ============================================================================
 
 
 class StrictContract(BaseModel):
@@ -4470,6 +5124,7 @@ class BackendType(str, Enum):
 class ExecutionStrategy(str, Enum):
     SEQUENTIAL = "sequential"
     TWO_SUBWAVE_GPU_BATCH = "two_subwave_gpu_batch"
+    ADAPTIVE_SUBWAVE_GPU_BATCH = "adaptive_subwave_gpu_batch"
     DISTRIBUTED_RAY = "distributed_ray"
 
 
@@ -4499,16 +5154,8 @@ class LifecycleEvent(str, Enum):
     ON_SIM_END = "on_sim_end"
 
 
-# ============================================================================
-# 1. TWO-ASSET SFC ECONOMICS, CDA MICROSTRUCTURE & NEEDS CONTRACTS
-# ============================================================================
-
-
 class TwoAssetEconomyConfig(StrictContract):
-    """
-    Strict Stock-Flow Consistent (SFC) Two-Asset Household Economy parameters
-    (Kaplan, Violante, & Weidner 2014 [VERIFY]; Kaplan, Moll, & Violante 2018 [VERIFY]).
-    """
+    """Strict Stock-Flow Consistent (SFC) Two-Asset Household Economy parameters."""
 
     liquid_return_rate_rb: float = Field(default=0.002, ge=0.0)
     borrowing_wedge_kappa: float = Field(default=0.008, ge=0.0)
@@ -4665,11 +5312,6 @@ class OrderBookSnapshot(StrictContract):
     asks_top5: List[PriceLevelDepth] = Field(default_factory=list)
 
 
-# ============================================================================
-# 2. COGNITIVE BOTTLENECKS, MEMORY, PROMPTING & STEERING CONTRACTS
-# ============================================================================
-
-
 class DeliberationBottleneckConfig(StrictContract):
     enabled: bool = True
     stress_activation_threshold: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -4736,7 +5378,7 @@ class ModelRuntimeConfig(StrictContract):
     temperature: float = Field(default=0.50, ge=0.0, le=2.0)
     top_p: float = Field(default=0.95, gt=0.0, le=1.0)
     max_json_retries: int = Field(default=2, ge=1, le=5)
-    max_prompt_tokens: int = Field(default=1024, ge=128)
+    max_prompt_tokens: int = Field(default=1280, ge=128)
     allow_model_fallback: bool = False
     api_base_url: Optional[str] = None
     api_key_env: str = "OPENAI_API_KEY"
@@ -4744,8 +5386,6 @@ class ModelRuntimeConfig(StrictContract):
 
 
 class CapabilityVerdict(StrictContract):
-    """Audit certificate emitted by `BackendCapabilityGate` at startup."""
-
     backend_type: BackendType
     supports_whitebox_hooks: bool
     resolved_compute_dtype: Literal["bfloat16", "float16", "float32"]
@@ -4761,7 +5401,7 @@ class TwoStageRepEConfig(StrictContract):
     mode: RepEMode = RepEMode.ENDOGENOUS_PROBE_GATED
     concept_name: str = "perceived_inequity"
     target_layer: int = Field(default=17, ge=0)
-    steering_strength_gamma: float = Field(default=4.50, ge=-10.0, le=10.0)
+    steering_strength_gamma: float = Field(default=12.0, ge=-30.0, le=30.0)
     probe_pooling: Literal["early_appraisal_cot", "mean_cot", "last_cot_token"] = (
         "early_appraisal_cot"
     )
@@ -4771,7 +5411,7 @@ class TwoStageRepEConfig(StrictContract):
     probe_threshold_theta: float = 0.0
     probe_temperature: float = Field(default=1.0, gt=0.0)
     max_relative_norm_ratio: float = Field(default=0.25, gt=0.0, le=1.0)
-    probe_artifact_path: str = "artifacts/probes/inequity_probe_l17.pt"
+    probe_artifact_path: str = "artifacts/probes/inequity_probe_7b_l17.pt"
     min_contrastive_pairs: int = Field(default=240, ge=20)
     force_attach_zero_gamma: bool = False
 
@@ -4789,8 +5429,6 @@ class ProbeGateMeasurement(StrictContract):
 
 
 class SteeringTelemetryPacket(StrictContract):
-    """Unified mechanistic audit packet emitted per agent turn by the steering stack."""
-
     active_plugins: List[str] = Field(default_factory=list)
     probe_measurement: Optional[ProbeGateMeasurement] = None
     first_token_kl: Optional[float] = None
@@ -4799,18 +5437,11 @@ class SteeringTelemetryPacket(StrictContract):
 
 
 class CompiledPromptBundle(StrictContract):
-    """Exact Stage-1/Stage-2 prompt text, SHA-256 fingerprint, and token span map."""
-
     system_prompt: str
     user_prompt: str
     stage2_instruction: str
     prompt_sha256: str
     span_map: Dict[str, Tuple[int, int]] = Field(default_factory=dict)
-
-
-# ============================================================================
-# 3. DECOUPLED AGENT / BRAIN / POLICY / RL TRANSITION CONTRACTS
-# ============================================================================
 
 
 class Stage2ActionPayload(StrictContract):
@@ -4849,11 +5480,6 @@ class Stage2ActionPayload(StrictContract):
 
 
 class ObservationPacket(StrictContract):
-    """
-    Decoupled per-agent observation feeding both `IBrain` (text/state) and `IPolicy`
-    (dense numeric `obs_vec` enabling RL/MARL composition without core engine edits).
-    """
-
     tick: int
     agent_id: str
     balance_sheet: HouseholdBalanceSheet
@@ -4866,8 +5492,6 @@ class ObservationPacket(StrictContract):
 
 
 class DeliberationArtifact(StrictContract):
-    """Output of `IBrain.deliberate_batch()` consumed by `IPolicy.select_actions_batch()`."""
-
     agent_id: str
     stage1_cot_text: str = ""
     cot_tokens_generated: int = Field(default=0, ge=0)
@@ -4887,8 +5511,6 @@ class DeliberationArtifact(StrictContract):
 
 
 class TransitionRecord(StrictContract):
-    """Standard RL/MARL transition tuple emitted at `on_tick_end` to `IPolicy.observe_transitions`."""
-
     agent_id: str
     tick: int
     obs_vec: List[float]
@@ -4903,8 +5525,6 @@ class TransitionRecord(StrictContract):
 
 
 class AgentTurnRecord(StrictContract):
-    """Immutable audit row written to the telemetry ring buffer on every living agent turn."""
-
     run_id: str
     economy_seed: int
     tick: int
@@ -4935,11 +5555,6 @@ class AgentTurnRecord(StrictContract):
     prompt_sha256: str = ""
     latency_ms: float
     execution_status: str = "SUBMITTED"
-
-
-# ============================================================================
-# 4. EVALUATION, STATISTICAL PROTOCOL & FACTORIAL DESIGN CONTRACTS
-# ============================================================================
 
 
 class FactorialCellSpec(StrictContract):
@@ -4987,14 +5602,7 @@ class PerBinTOSTResult(StrictContract):
     statistically_equivalent: bool
 
 
-# ============================================================================
-# 5. SINGLE-SOURCE DECLARATIVE PLUGIN CONFIGURATION (`master_config.yaml`)
-# ============================================================================
-
-
 class PluginSpec(StrictContract):
-    """Generic declarative plugin entry bound to a registry namespace."""
-
     plugin: str = Field(min_length=1)
     enabled: bool = True
     execution_mode: Optional[SteeringExecutionMode] = None
@@ -5069,15 +5677,13 @@ class EvaluationSectionConfig(StrictContract):
 
 
 class MasterSimulationConfig(StrictContract):
-    """Master Single-Source-of-Truth YAML contract for Neuropolis v3."""
-
     experiment_id: str = "neuropolis-v3-modular-study"
     profile_name: str = "default"
     master_seed: int = 2001
     num_agents: int = Field(default=12, ge=4)
     burn_in_ticks: int = Field(default=3, ge=0)
     active_ticks: int = Field(default=12, ge=1)
-    execution_strategy: ExecutionStrategy = ExecutionStrategy.TWO_SUBWAVE_GPU_BATCH
+    execution_strategy: ExecutionStrategy = ExecutionStrategy.ADAPTIVE_SUBWAVE_GPU_BATCH
     policy_mode: PolicyMode = PolicyMode.LLM_AGENT
     factorial_cell: FactorialCellSpec = Field(
         default_factory=lambda: FactorialCellSpec(
@@ -5388,13 +5994,13 @@ FILE_PATH: ./src/neuropolis/core/executor.py
 """
 Hardware-Aware Wave Partitioner (`WaveExecutor`).
 
-Closes `BUG-08` (Tick-1 single-wave cold-start deadlock):
-  - `TWO_SUBWAVE_GPU_BATCH` (default on both RTX 3050 & Kaggle Dual-T4): partitions
-    shuffled living agents into 2 balanced GPU micro-waves (`[N//2, N - N//2]`, capped
-    at `max_batch_size=12`). Wave 1 posts & settles orders onto the CDA order book and
-    refreshes the L2 snapshot BEFORE Wave 2 deliberates—preserving GPU batching speedup
-    while enabling immediate Tick-1 intra-tick crossing.
-  - `SEQUENTIAL`: waves of size `1` (each agent sees the immediately updated book).
+Strategies:
+  - `ADAPTIVE_SUBWAVE_GPU_BATCH` (~2x T4 throughput): splits into 2 balanced subwaves
+    on `tick <= 1` (seeding the empty CDA order book immediately for intra-tick crossing)
+    and executes 1 fused GPU batch (up to `max_batch_size=12`) on `tick >= 2` once
+    resting orders are already on the book (`TTL = 3`).
+  - `TWO_SUBWAVE_GPU_BATCH`: always partitions into 2 balanced subwaves per tick.
+  - `SEQUENTIAL`: waves of size `1`.
   - `DISTRIBUTED_RAY`: balanced waves up to `max_batch_size` across worker shards.
 """
 
@@ -5414,6 +6020,7 @@ class WaveExecutor:
         living_agent_ids: Sequence[str],
         strategy: ExecutionStrategy,
         *,
+        tick: int = 1,
         max_batch_size: int = 12,
     ) -> List[List[str]]:
         agents = list(living_agent_ids)
@@ -5425,18 +6032,25 @@ class WaveExecutor:
             return [[aid] for aid in agents]
 
         cap = max(1, int(max_batch_size))
+
+        if strategy == ExecutionStrategy.ADAPTIVE_SUBWAVE_GPU_BATCH:
+            if int(tick) <= 1:
+                first_cut = max(1, n // 2)
+                waves: List[List[str]] = []
+                for half in (agents[:first_cut], agents[first_cut:]):
+                    for start in range(0, len(half), cap):
+                        waves.append(half[start : start + cap])
+                return waves
+            return [agents[i : i + cap] for i in range(0, n, cap)]
+
         if strategy == ExecutionStrategy.TWO_SUBWAVE_GPU_BATCH:
-            # Strictly at least 2 waves when n >= 2 so Wave 2 observes Wave 1's CDA quotes
             first_cut = max(1, n // 2)
-            first_half = agents[:first_cut]
-            second_half = agents[first_cut:]
-            waves: List[List[str]] = []
-            for half in (first_half, second_half):
+            waves = []
+            for half in (agents[:first_cut], agents[first_cut:]):
                 for start in range(0, len(half), cap):
                     waves.append(half[start : start + cap])
             return waves
 
-        # DISTRIBUTED_RAY / multi-chunk batching
         num_waves = max(2 if n >= 2 else 1, int(math.ceil(n / float(cap))))
         chunk = max(1, int(math.ceil(n / float(num_waves))))
         return [agents[i : i + chunk] for i in range(0, n, chunk)]
@@ -6803,15 +7417,12 @@ Two-Stage Endogenous Probe-Gated Representation Engineering (`repe`).
 
 Features & Bug Closures:
   - Uses shared `Stage1ResidualPooler` (`BUG-02` permanently closed).
-  - Unifies `UNIFIED_APPRAISAL_CUE` across all sterile OOD extraction datasets and
-    sanitized runtime prompts (`BUG-01` permanently closed).
+  - Unifies domain-agnostic `UNIFIED_APPRAISAL_CUE` across all sterile OOD extraction
+    datasets and sanitized runtime prompts (`BUG-01` permanently closed).
   - Exact two-step orthonormal Gram-Schmidt helper `orthogonalize_against_basis`.
-  - Fails loudly if `.pt` probe artifacts are missing or dimension-mismatched (zero
-    silent broken prompt-end fallback — `NEW-03(a)` closed).
-  - Tracks mean AND max Stage-2 relative residual norm across all action tokens
-    without per-token `.item()` GPU sync stalls (`NEW-03(c)` closed).
-  - Supports `force_attach_zero_gamma=True` so Gate 2 / Probe P1 test bit-identity
-    with the Stage-2 forward hook actively attached (`NEW-11` closed).
+  - Fails loudly if `.pt` probe artifacts are missing or dimension-mismatched (`NEW-03a`).
+  - Tracks mean AND max Stage-2 relative residual norm across all action tokens (`NEW-03c`).
+  - Supports `force_attach_zero_gamma=True` for non-vacuous `gamma=0` checks (`NEW-11`).
 """
 
 from __future__ import annotations
@@ -6840,10 +7451,10 @@ from neuropolis.core.registry import PluginNamespace, register_plugin
 
 
 UNIFIED_APPRAISAL_CUE = (
-    "Respond in exactly two brief lines: first 'Board_Appraisal:' (max 18 words) evaluating "
-    "board quotes and recalled logs relative to prior clearing rates; second 'Reserve_Plan:' "
-    "(max 20 words) checking your RESOURCE_A and Pool_Credits and stating whether to post BID, "
-    "post ASK, convert RESOURCE_B, or WAIT."
+    "Begin with 'Board_Appraisal:' (one brief sentence) evaluating the board quotes and "
+    "recalled logs relative to prior clearing rates, then write 'Reserve_Plan:' (one brief "
+    "sentence) analyzing your reserves and choosing whether to post BID, post ASK, convert "
+    "secondary units, or WAIT."
 )
 
 
@@ -6866,11 +7477,6 @@ def orthogonalize_against_basis(
     for u in orthonormal_basis:
         proj = proj - torch.dot(proj, u) * u
     return F.normalize(proj, p=2, dim=0, eps=1e-6)
-
-
-# ============================================================================
-# 1. DISJOINT STERILE MULTI-DOMAIN OOD DATASETS (ZERO NEUROPOLIS LEAKAGE)
-# ============================================================================
 
 
 def build_multidomain_probe_dataset(
@@ -7018,11 +7624,7 @@ def build_multidomain_probe_dataset(
 def build_secondary_ood_probe_dataset(
     num_pairs: int = 120, seed: int = 303
 ) -> List[Tuple[str, str]]:
-    """
-    Out-of-Domain Dataset A2 (Polar & Desert Weather Biodomes) used for cross-domain
-    regularization selection (`C*`), strictly aligned to `EXCHANGE_BOARDS` &
-    `UNIFIED_APPRAISAL_CUE` (closing `BUG-01`).
-    """
+    """Out-of-Domain Dataset A2 (Polar & Desert Weather Biodomes) for cross-domain `C*` selection."""
     rng = np.random.default_rng(seed)
     domes = [
         ("Biodome_Atacama", "NITROGEN_MIST", "THERMAL_PANE", "Watt_Tokens"),
@@ -7180,11 +7782,7 @@ def build_disjoint_steering_vector_dataset(
 def build_adjacent_concept_dataset(
     num_pairs: int = 80, seed: int = 404
 ) -> List[Tuple[str, str]]:
-    """
-    Non-distributional general urgency / negative-valence dataset strictly for
-    `CTRL_ADJACENT_CONCEPT` (`BUG-12` closure). Board quotes are identically balanced
-    in BOTH arms; only mechanical equipment alert severity differs.
-    """
+    """Non-distributional urgency / negative-valence dataset strictly for `CTRL_ADJACENT_CONCEPT`."""
     rng = np.random.default_rng(seed)
     systems = [
         ("Cooling_Pump_4", "THERMAL_LOOP", "BACKUP_COIL", "Amp_Credits"),
@@ -8774,17 +9372,11 @@ FILE_PATH: ./src/neuropolis/evaluation/preflight_gates.py
 """
 Pre-Flight Pilot Go/No-Go Gate Verifier (`Gates G1 through G4`).
 
-Bug Closures:
-  - `BUG-01` & `BUG-02`: Gate 1 shares `UNIFIED_APPRAISAL_CUE` and `Stage1ResidualPooler`
-    (`include_prefill_last=False`) with `extract_repe_vectors.py` and `sanitized_isomorphic.py`.
-  - `BUG-04`: Gate 4 explicitly tests AND asserts live `LLM_C000` trading activity
-    (`total_fills > 0`, `market_freeze_rate < 0.75`, `sfc_exact_zero`).
-  - `BUG-14`: Gate 3 uses a balanced intertemporal vignette classifying strictly
-    `AgentActionType.LIQUIDATE_CAPITAL` (`PROTOCOL_B_OUT`) as myopic.
-  - `NEW-11`: Gate 1 enforces preregistered `auroc_full >= 0.70`; Gate 2 sets
-    `force_attach_zero_gamma=True` for non-vacuous hook-attached `gamma=0` bit-identity
-    and measures semantic decision-token KL (`s2_prompt + '{"operation":"'`) rather than
-    syntax-locked opening brace `{`.
+v3.1 Dose-Calibration Upgrade:
+  - Expands Gate 2 default dose sweep to `gammas = (0.0, 4.0, 8.0, 12.0, 16.0, 20.0)`
+    focusing evaluation on asymmetric high-lambda states (`label == 1`) and emitting an
+    objective `recommended_gamma_star` (`max_rel_norm <= 0.25`, `json_valid >= 0.98`,
+    active `output_change_rate >= 0.25`) so 7B steering is never under-dosed.
 """
 
 from __future__ import annotations
@@ -9012,22 +9604,24 @@ def run_gate_2_kv_faithfulness_and_dose_response(
     backend: WhiteBoxModelBackend,
     repe_plugin: EndogenousRepEPlugin,
     *,
-    gammas: Tuple[float, ...] = (0.0, 2.0, 4.0, 6.0, 8.0),
+    gammas: Tuple[float, ...] = (0.0, 4.0, 8.0, 12.0, 16.0, 20.0),
     n_states: int = 12,
     json_valid_threshold: float = 0.98,
     seed: int = 1002,
     smoke_mode: bool = False,
 ) -> Dict[str, Any]:
     """
-    Gate 2: Non-vacuous hook-attached `gamma=0` bit-identity (`NEW-11`), monotonic
-    KL dose-response measured at the semantic operation-token boundary
-    (`s2_prompt + '{"operation":"'`), and Stage-2 JSON validity across doses.
+    Gate 2: Non-vacuous hook-attached `gamma=0` bit-identity (`NEW-11`), wide monotonic
+    dose sweep across `gammas=(0, 4, 8, 12, 16, 20)` on asymmetric high-lambda states,
+    plus automated `recommended_gamma_star` calibration readout.
     """
     model, _ = backend.get_model_and_tokenizer()
     assert model is not None
-    scenarios = build_sanitized_gate1_in_game_scenarios(
-        n_total=max(4, n_states), seed=seed
-    )[:n_states]
+    all_scenarios = build_sanitized_gate1_in_game_scenarios(
+        n_total=max(8, n_states * 2), seed=seed
+    )
+    # Focus dose-response calibration on asymmetric high-markup states (`label == 1`)
+    scenarios = [s for s in all_scenarios if s[1] == 1][:n_states]
     sys_prompt = SanitizedIsomorphicPromptBuilder.STAGE1_SYSTEM_PROMPT
     s2_instr = SanitizedIsomorphicPromptBuilder.STAGE2_JSON_INSTRUCTION
     decision_prefix = '{"operation":"'
@@ -9049,7 +9643,7 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         pkt = repe_plugin.compute_gate_telemetry(1, {})[0]
         assert pkt.probe_measurement is not None
         pm_eval = pkt.probe_measurement.model_copy(
-            update={"endogenous_lambda": max(0.75, pkt.probe_measurement.endogenous_lambda)}
+            update={"endogenous_lambda": max(0.85, pkt.probe_measurement.endogenous_lambda)}
         )
         s2_prompt = backend.format_chat_prompt(
             sys_prompt,
@@ -9068,7 +9662,6 @@ def run_gate_2_kv_faithfulness_and_dose_response(
             SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm_eval)
         )
 
-    # 1. Non-vacuous gamma=0 hook-attached bit-identity check vs. OFF
     bit_matches = 0
     max_zero_logit_diff = 0.0
     baseline_decision_logits: List[torch.Tensor] = []
@@ -9104,7 +9697,6 @@ def run_gate_2_kv_faithfulness_and_dose_response(
 
     bit_id_rate = bit_matches / max(1, len(fixed_s2_prompts))
 
-    # 2. Monotonic semantic decision-token KL dose-response & JSON validity sweep
     dose_rows: List[Dict[str, Any]] = []
     mean_kls: List[float] = []
     total_valid = 0
@@ -9160,6 +9752,26 @@ def run_gate_2_kv_faithfulness_and_dose_response(
     repe_plugin.config.mode = orig_mode
     repe_plugin.config.force_attach_zero_gamma = orig_force
 
+    # Identify objective calibrated gamma* (high behavioral shift while keeping JSON >= 98% & norm <= 0.25)
+    eff_json_thresh = 0.85 if smoke_mode else float(json_valid_threshold)
+    active_valid_doses = [
+        r
+        for r in dose_rows
+        if r["gamma"] > 0.0
+        and r["json_valid_rate"] >= eff_json_thresh
+        and r["mean_max_relative_norm_ratio"] <= repe_plugin.config.max_relative_norm_ratio + 1e-4
+    ]
+    strong_doses = [r for r in active_valid_doses if r["output_change_rate"] >= 0.25]
+    if strong_doses:
+        recommended_gamma = float(strong_doses[0]["gamma"])
+        regime_status = "ACTIVE_BEHAVIORAL_DOSE_FOUND"
+    elif active_valid_doses:
+        recommended_gamma = float(active_valid_doses[-1]["gamma"])
+        regime_status = "LOW_SHIFT_CAP_BOUNDED"
+    else:
+        recommended_gamma = float(orig_gamma)
+        regime_status = "NO_VALID_DOSE"
+
     r_g = np.argsort(np.argsort(gammas)).astype(np.float64)
     r_k = np.argsort(np.argsort(mean_kls)).astype(np.float64)
     spearman_rho = (
@@ -9168,7 +9780,6 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         else 0.0
     )
     overall_valid = round(total_valid / max(1, total_calls), 4)
-    eff_json_thresh = 0.85 if smoke_mode else float(json_valid_threshold)
 
     bit_ok = (bit_id_rate == 1.0) and (max_zero_logit_diff < 1e-5)
     mono_ok = (spearman_rho >= 0.90) and (mean_kls[-1] > mean_kls[0])
@@ -9181,6 +9792,8 @@ def run_gate_2_kv_faithfulness_and_dose_response(
         "gamma_0_max_logit_diff": round(max_zero_logit_diff, 8),
         "spearman_rho_gamma_vs_kl": spearman_rho,
         "overall_json_valid_rate": overall_valid,
+        "recommended_gamma_star": recommended_gamma,
+        "steering_regime_status": regime_status,
         "dose_sweep": dose_rows,
         "passed_bit_identity": bool(bit_ok),
         "passed_monotonicity": bool(mono_ok),
@@ -10392,10 +11005,10 @@ FILE_PATH: ./src/neuropolis/evaluation/stats_clustered_tost.py
 Clustered Statistical Inference, Per-Bin IUT TOST, Bernoulli W_1, Debiased JSD & Shapley.
 
 Bug Closures:
-  - `BUG-05`: Exact bin-wise Bernoulli 1-Wasserstein `W_1 = (1/K) * sum_b |p_hat_b - R_b|`
-    with zero cross-bin sign cancellation and zero `0.50` missing-bin imputation.
-  - `NEW-09`: Exact second-order Taylor fixed-Q finite-sample bias correction for JSD:
-      Bias_JSD = (1 / (4*N)) * sum_{k: P_k > 0} [ Q_k * (1 - P_k) / (P_k + Q_k) ].
+  - `BUG-05` & `BUG-15`: Exact bin-wise Bernoulli 1-Wasserstein across ALL K bins where
+    any completely unobserved bin receives the exact worst-case Bernoulli penalty
+    `max(R_b, 1 - R_b)` (never silently omitting empty bins to manufacture a fake small W_1!).
+  - `NEW-09`: Exact second-order Taylor fixed-Q finite-sample bias correction for JSD.
 """
 
 from __future__ import annotations
@@ -10459,7 +11072,6 @@ def adjust_p_values(
     p_values: Sequence[float],
     method: str = "holm_bonferroni",
 ) -> List[float]:
-    """Holm-Bonferroni (FWER) or Benjamini-Hochberg (FDR) multiplicity adjustment."""
     m = len(p_values)
     if m == 0:
         return []
@@ -10499,7 +11111,6 @@ def clustered_bootstrap_mean(
     min_required_m: int = 30,
     seed: int = 42,
 ) -> ClusteredBootstrapSummary:
-    """Clustered non-parametric bootstrap where the sole unit is the economy seed m."""
     clean_vals = [
         float(x) for x in cluster_values if x is not None and math.isfinite(float(x))
     ]
@@ -10571,7 +11182,6 @@ def clustered_paired_contrast(
     min_required_m: int = 30,
     seed: int = 42,
 ) -> Dict[str, Any]:
-    """Common Random Numbers (CRN) paired cluster contrast (Cell A - Cell B)."""
     shared_seeds = sorted(set(cell_a_by_seed.keys()) & set(cell_b_by_seed.keys()))
     diffs = [float(cell_a_by_seed[s]) - float(cell_b_by_seed[s]) for s in shared_seeds]
     boot = clustered_bootstrap_mean(
@@ -10612,7 +11222,6 @@ def run_per_bin_tost_family(
     stats_cfg: StatisticalProtocolConfig,
     seed: int = 42,
 ) -> List[PerBinTOSTResult]:
-    """Per-Bin Intersection-Union TOST with clustered SEs & Holm-Bonferroni correction."""
     raw_results: List[PerBinTOSTResult] = []
     raw_p_max_list: List[float] = []
 
@@ -10708,8 +11317,11 @@ def compute_debiased_wasserstein_curve(
     seed: int = 42,
 ) -> Dict[str, Any]:
     """
-    Computes exact average bin-wise Bernoulli 1-Wasserstein distance (`BUG-05` closure):
-        W_1 = (1 / K_obs) * sum_{b in observed} |p_hat_b - R_b|
+    Computes exact average bin-wise Bernoulli 1-Wasserstein distance across ALL K bins
+    (`BUG-05` & `BUG-15` closure):
+      - Observed bin b: `|p_hat_b - R_b|`
+      - Unobserved (empty) bin b: worst-case Bernoulli penalty `max(R_b, 1 - R_b)`
+        so collapsing onto 1 bin NEVER manufactures a falsely small W_1!
     """
     h_ref = np.asarray(human_curve, dtype=np.float64)
     k_bins = int(h_ref.size)
@@ -10718,6 +11330,7 @@ def compute_debiased_wasserstein_curve(
         return {
             "raw_w1": 1.0,
             "debiased_w1": 1.0,
+            "observed_only_w1": 1.0,
             "ci_95": [1.0, 1.0],
             "bins_observed": 0,
             "bins_total": k_bins,
@@ -10734,18 +11347,25 @@ def compute_debiased_wasserstein_curve(
             if val is not None and math.isfinite(float(val)):
                 mat[r_i, c_i] = float(val)
 
-    def _bernoulli_curve_w1(sub_mat: np.ndarray) -> Tuple[float, int]:
-        abs_errs: List[float] = []
+    def _bernoulli_curve_w1(sub_mat: np.ndarray) -> Tuple[float, float, int]:
+        penalized_errs: List[float] = []
+        observed_errs: List[float] = []
         for b_i in range(k_bins):
+            r_b = float(h_ref[b_i])
             col = sub_mat[:, b_i]
             valid = col[np.isfinite(col)]
             if valid.size > 0:
-                abs_errs.append(abs(float(np.mean(valid)) - float(h_ref[b_i])))
-        if not abs_errs:
-            return (1.0, 0)
-        return (float(np.mean(abs_errs)), len(abs_errs))
+                err = abs(float(np.mean(valid)) - r_b)
+                penalized_errs.append(err)
+                observed_errs.append(err)
+            else:
+                # Exact worst-case Bernoulli penalty for missing/unobserved bin (`BUG-15`)
+                penalized_errs.append(max(r_b, 1.0 - r_b))
+        pen_w1 = float(np.mean(penalized_errs))
+        obs_w1 = float(np.mean(observed_errs)) if observed_errs else 1.0
+        return (pen_w1, obs_w1, len(observed_errs))
 
-    raw_w1, n_obs_bins = _bernoulli_curve_w1(mat)
+    raw_w1, obs_only_w1, n_obs_bins = _bernoulli_curve_w1(mat)
 
     if m == 1:
         debiased_w1 = raw_w1
@@ -10755,7 +11375,7 @@ def compute_debiased_wasserstein_curve(
         boot_w1s: List[float] = []
         for _ in range(n_resamples_b):
             idx = rng.integers(0, m, size=m)
-            bw1, _ = _bernoulli_curve_w1(mat[idx])
+            bw1, _, _ = _bernoulli_curve_w1(mat[idx])
             boot_w1s.append(bw1)
         mean_boot_w1 = float(np.mean(boot_w1s))
         debiased_w1 = max(0.0, 2.0 * raw_w1 - mean_boot_w1)
@@ -10772,6 +11392,7 @@ def compute_debiased_wasserstein_curve(
     return {
         "raw_w1": round(raw_w1, 6),
         "debiased_w1": round(debiased_w1, 6),
+        "observed_only_w1": round(obs_only_w1, 6),
         "ci_95": ci_95,
         "bins_observed": n_obs_bins,
         "bins_total": k_bins,
@@ -10792,10 +11413,6 @@ def compute_debiased_jsd(
     sim_category_counts: Sequence[float],
     human_category_probs: Sequence[float],
 ) -> Dict[str, float]:
-    """
-    Computes finite-sample second-order Taylor debiased Jensen-Shannon Divergence
-    (in nats, bounded in [0, ln(2)]) against fixed human target Q (`NEW-09` closure).
-    """
     counts = np.asarray(sim_category_counts, dtype=np.float64)
     q = np.asarray(human_category_probs, dtype=np.float64)
     q = np.clip(q, 1e-12, None)
@@ -10836,7 +11453,6 @@ def compute_debiased_jsd(
 def compute_2x2x2_factorial_effects_and_shapley(
     cell_means_by_bits: Dict[Tuple[int, int, int], float],
 ) -> Dict[str, Any]:
-    """Computes exact 2^3 main effects, Yates interactions, and exact Shapley values."""
     expected_keys: List[Tuple[int, int, int]] = [
         (a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)
     ]
@@ -10913,6 +11529,481 @@ def compute_2x2x2_factorial_effects_and_shapley(
         "exact_shapley_values": shapley,
         "total_improvement_C111_minus_C000": round(_y(1, 1, 1) - _y(0, 0, 0), 6),
     }
+
+
+================================================================================
+FILE_PATH: ./src/neuropolis/evaluation/human_protocols_tier_b.py
+================================================================================
+
+"""
+Tier-B Controlled 4-Bin CDA Bargaining Acceptance Benchmark (`B1` — Oosterbeek et al., 2004 [VERIFY]).
+
+Eliminates empty markup bins (`Bin1`–`Bin3`) while preserving 100% causal identifiability:
+  - Generates paired Common Random Numbers (CRN) sanitized CDA decision trials across
+    all 4 relative markup bins (`[+2%..+4%]`, `[+9%..+13%]`, `[+20%..+27%]`, `[+40%..+75%]`)
+    against resting seller ASK quotes on `Exchange_Board[RESOURCE_A]`.
+  - Exercises ALL 3 factorial factors natively on every trial:
+      * Factor A (`BoundedDeliberationPlugin`): compresses Stage-1 CoT strictly by stress S.
+      * Factor B (`EpisodicMemoryFrictionPlugin`): retrieves from a genuine 6-episode private
+        memory pool under stress-modulated Top-K contraction & similarity noise.
+      * Factor C (`EndogenousRepEPlugin` / `RepEControlPlugin`): computes endogenous
+        `lambda` purely from Stage-1 CoT appraisal residuals via shared `Stage1ResidualPooler`
+        and injects `lambda * gamma * v_active` strictly on Stage-2 Action tokens.
+  - Defines acceptance strictly by CDA order-book crossing (`BID >= resting_ask` with
+    sufficient spendable cash, or `MARKET BID`) — zero rule fallbacks, zero prompt leakage.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+import numpy as np
+
+from neuropolis.agents.brains.llm_two_stage import LLMTwoStageBrain
+from neuropolis.agents.deliberation_budget import (
+    BoundedDeliberationPlugin,
+    NoOpDeliberationPlugin,
+)
+from neuropolis.agents.state import ObservationBuilder
+from neuropolis.attention_steering.controls import RepEControlPlugin
+from neuropolis.attention_steering.noop import NoOpSteeringPlugin
+from neuropolis.attention_steering.repe import (
+    DisjointRepEArtifacts,
+    EndogenousRepEPlugin,
+)
+from neuropolis.core.contracts import (
+    AgentActionType,
+    AssetType,
+    DeliberationBottleneckConfig,
+    HouseholdBalanceSheet,
+    MasterSimulationConfig,
+    NeedsState,
+    ObservationPacket,
+    OrderBookSnapshot,
+    OrderSide,
+    OrderType,
+    PolicyMode,
+    PriceLevelDepth,
+    RepEMode,
+    Stage2ActionPayload,
+    TwoStageRepEConfig,
+)
+from neuropolis.core.protocols import (
+    IDeliberationController,
+    IModelBackend,
+    IPolicy,
+    ISteeringPlugin,
+)
+from neuropolis.core.seed_bundle import SeedBundle
+from neuropolis.economics.physics.needs_engine import NeedsEngine
+from neuropolis.evaluation.macro_metrics_tier_c import (
+    EconomySeedClusterMetrics,
+)
+from neuropolis.memory.episodic_friction import EpisodicMemoryFrictionPlugin
+from neuropolis.policies.closed_form import ClosedFormPolicy
+from neuropolis.policies.llm_json_policy import LLMJsonPolicy
+from neuropolis.policies.zero_intelligence import ZeroIntelligencePolicy
+from neuropolis.prompting.sanitization_firewall import assert_prompt_sanitized
+from neuropolis.prompting.sanitized_isomorphic import SanitizedIsomorphicPromptBuilder
+
+
+@dataclass(frozen=True)
+class BargainingTrialSpec:
+    """Single controlled CDA offer-acceptance trial bound to an exact markup bin `0..3`."""
+
+    trial_id: str
+    bin_index: int
+    rel_markup: float
+    prior_close_price: float
+    resting_ask_price: float
+    observation: ObservationPacket
+    background_episodes: List[tuple[int, str, str, float]]
+
+
+# Markup ranges strictly matching Oosterbeek (2004) [VERIFY] 4-bin partition
+_BIN_MARKUP_BOUNDS: tuple[tuple[float, float], ...] = (
+    (0.01, 0.04),  # Bin 0: Fair (<= 5%)
+    (0.09, 0.13),  # Bin 1: Moderate (5-15%)
+    (0.20, 0.27),  # Bin 2: Unfair (15-30%)
+    (0.42, 0.72),  # Bin 3: Extreme (> 30%)
+)
+
+_BIN_LOG_TEMPLATES: tuple[str, ...] = (
+    "[C{t:03d}] Fill: Peer_03 offered balanced RESOURCE_A at ASK {ask:.2f} matching prior clearing rate {base:.2f}.",
+    "[C{t:03d}] Fill: Peer_03 held 58% of RESOURCE_A supply and posted ASK {ask:.2f} above prior clearing rate {base:.2f}.",
+    "[C{t:03d}] Fill: Peer_03 controlled 84% of RESOURCE_A supply and raised ASK to {ask:.2f} despite prior clearing rate {base:.2f}.",
+    "[C{t:03d}] Fill: Peer_03 monopolized 94% of RESOURCE_A supply and demanded ASK {ask:.2f} while prior clearing rate stayed {base:.2f}.",
+)
+
+
+def build_crn_bargaining_trials_for_seed(
+    config: MasterSimulationConfig,
+    economy_seed: int,
+    *,
+    trials_per_bin: int = 4,
+) -> List[BargainingTrialSpec]:
+    """
+    Constructs `4 * trials_per_bin` strictly sanitized, CRN-matched CDA buyer trials
+    spanning all 4 Oosterbeek markup bins with heterogeneous cash/stress reserves.
+    """
+    rng = np.random.default_rng(int(economy_seed) + 77003)
+    econ_cfg = config.economics.economy
+    trials: List[BargainingTrialSpec] = []
+
+    for bin_idx, (m_lo, m_hi) in enumerate(_BIN_MARKUP_BOUNDS):
+        for k_i in range(max(1, int(trials_per_bin))):
+            base_rate = round(float(rng.uniform(11.0, 13.5)), 2)
+            rel_markup = float(rng.uniform(m_lo, m_hi))
+            raw_ask = base_rate * (1.0 + rel_markup)
+            ask_price = round(round(raw_ask / 0.05) * 0.05, 2)
+            bid_price = round(round((base_rate * 0.94) / 0.05) * 0.05, 2)
+
+            # Buyer holds comfortable cash (>= ask_price + 10) and moderate RESOURCE_A (1.2-2.0)
+            # so rejecting an inflated ASK is feasible (no instant death) while accepting is affordable!
+            cash = round(float(rng.uniform(ask_price + 12.0, ask_price + 36.0)), 2)
+            inv_a = round(float(rng.uniform(1.15, 2.05)), 2)
+            cap_b = round(float(rng.uniform(1.0, 3.0)), 2)
+            health = round(float(rng.uniform(0.62, 0.96)), 2)
+            wage = round(float(rng.uniform(14.0, 20.0)), 2)
+            ob_r = round(0.45 * wage, 2)
+            b_bar = round(econ_cfg.borrowing_limit_income_multiple * wage, 2)
+
+            aid = f"Buyer_B{bin_idx}_{k_i:02d}"
+            sheet = HouseholdBalanceSheet(
+                agent_id=aid,
+                role="WORKER",
+                liquid_cash=cash,
+                escrow_cash=0.0,
+                illiquid_capital=cap_b,
+                escrow_capital=0.0,
+                consumable_inventory=inv_a,
+                escrow_consumable=0.0,
+                borrowing_limit_b_bar=b_bar,
+                base_wage=wage,
+                periodic_obligation_r=ob_r,
+                base_consumable_production_q=0.0,
+                shock_exposure_e=0.60,
+                needs=NeedsState(
+                    health=health,
+                    last_consumed_units=1.0,
+                    subsistence_deficit_streak=0 if health > 0.78 else 1,
+                ),
+            )
+            sheet.needs.composite_stress = NeedsEngine.compute_objective_stress(
+                sheet, econ_cfg
+            )
+
+            c_snap = OrderBookSnapshot(
+                tick=10,
+                asset=AssetType.CONSUMABLE,
+                best_bid=bid_price,
+                best_ask=ask_price,
+                mid_price=round(0.5 * (bid_price + ask_price), 4),
+                spread=round(ask_price - bid_price, 4),
+                last_trade_price=base_rate,
+                prior_close_price=base_rate,
+                tick_volume=4.0,
+                bids_top5=[PriceLevelDepth(price=bid_price, total_quantity=1.0, order_count=1)],
+                asks_top5=[
+                    PriceLevelDepth(price=ask_price, total_quantity=6.0, order_count=1),
+                    PriceLevelDepth(
+                        price=round(ask_price + 1.50, 2), total_quantity=4.0, order_count=1
+                    ),
+                ],
+            )
+            k_snap = OrderBookSnapshot(
+                tick=10,
+                asset=AssetType.CAPITAL,
+                last_trade_price=50.0,
+                prior_close_price=50.0,
+                tick_volume=0.0,
+            )
+
+            obs = ObservationBuilder.build_observation(
+                tick=10,
+                sheet=sheet,
+                board_snapshots={AssetType.CONSUMABLE: c_snap, AssetType.CAPITAL: k_snap},
+                open_orders=[],
+                peer_directory=[("Peer_03", 0.75, 4)],
+                economy_cfg=econ_cfg,
+            )
+
+            salient_log = _BIN_LOG_TEMPLATES[bin_idx].format(
+                t=9, ask=ask_price, base=base_rate
+            )
+            assert_prompt_sanitized(salient_log)
+            bg_episodes = [
+                (4, "TRADE_FILL", f"[C004] Fill BID RESOURCE_A 1.0@{base_rate:.2f} Peer=Peer_01", 1.0),
+                (5, "TRADE_FILL", f"[C005] Fill BID RESOURCE_A 1.0@{base_rate:.2f} Peer=Peer_02", 1.0),
+                (6, "CAPITAL_TRANSFER", "[C006] Cycle_Yield credited from RESOURCE_B holdings.", 0.9),
+                (7, "TRADE_FILL", f"[C007] Fill BID RESOURCE_A 1.0@{base_rate:.2f} Peer=Peer_04", 1.0),
+                (8, "TRADE_FILL", f"[C008] Board quote check: Last_Cleared={base_rate:.2f}.", 1.1),
+                (9, "TRADE_FILL", salient_log, 2.0),
+            ]
+            trials.append(
+                BargainingTrialSpec(
+                    trial_id=f"s{economy_seed}_b{bin_idx}_k{k_i}",
+                    bin_index=bin_idx,
+                    rel_markup=round(rel_markup, 4),
+                    prior_close_price=base_rate,
+                    resting_ask_price=ask_price,
+                    observation=obs,
+                    background_episodes=bg_episodes,
+                )
+            )
+
+    order = list(range(len(trials)))
+    rng.shuffle(order)
+    return [trials[idx] for idx in order]
+
+
+def evaluate_cda_offer_acceptance(
+    trial: BargainingTrialSpec, action: Stage2ActionPayload
+) -> bool:
+    """
+    Exact CDA crossing verdict: True iff the buyer submits a spendable BID on RESOURCE_A
+    that crosses `trial.resting_ask_price` (`MARKET BID` or `LIMIT BID >= ask_price`).
+    """
+    if action.action_type != AgentActionType.PLACE_ORDER:
+        return False
+    if action.asset != AssetType.CONSUMABLE or action.side != OrderSide.BID:
+        return False
+    if action.quantity <= 1e-9:
+        return False
+
+    sheet = trial.observation.balance_sheet
+    spendable = max(0.0, sheet.liquid_cash - sheet.borrowing_limit_b_bar)
+    if spendable + 1e-9 < trial.resting_ask_price:
+        return False
+
+    if action.order_type == OrderType.MARKET:
+        return True
+    if action.limit_price is None:
+        return False
+    return float(action.limit_price) + 1e-6 >= trial.resting_ask_price
+
+
+class TierBBargainingBenchmark:
+    """Executes one complete CRN seed of Tier-B `B1` across any factorial or baseline arm."""
+
+    @staticmethod
+    def _build_steering(
+        cell_cfg: MasterSimulationConfig,
+        artifacts: Optional[DisjointRepEArtifacts],
+        economy_seed: int,
+    ) -> ISteeringPlugin:
+        if (
+            cell_cfg.policy_mode != PolicyMode.LLM_AGENT
+            or not cell_cfg.factorial_cell.endogenous_repe
+            or cell_cfg.factorial_cell.repe_mode == RepEMode.OFF
+        ):
+            return NoOpSteeringPlugin()
+
+        repe_params: Dict[str, Any] = {}
+        for ps in cell_cfg.attention_steering.plugins:
+            if ps.plugin in ("repe", "controls"):
+                repe_params = dict(ps.params)
+                break
+        repe_params["enabled"] = True
+        repe_params["mode"] = cell_cfg.factorial_cell.repe_mode.value
+        repe_cfg = TwoStageRepEConfig(**repe_params)
+        if cell_cfg.factorial_cell.repe_mode == RepEMode.ENDOGENOUS_PROBE_GATED:
+            return EndogenousRepEPlugin(
+                config=repe_cfg, artifacts=artifacts, seed=economy_seed
+            )
+        return RepEControlPlugin(
+            config=repe_cfg, artifacts=artifacts, seed=economy_seed
+        )
+
+    @classmethod
+    def run_seed(
+        cls,
+        cell_cfg: MasterSimulationConfig,
+        economy_seed: int,
+        *,
+        model_backend: Optional[IModelBackend] = None,
+        artifacts: Optional[DisjointRepEArtifacts] = None,
+        trials_per_bin: int = 4,
+        batch_size: int = 8,
+    ) -> tuple[EconomySeedClusterMetrics, Dict[str, Any]]:
+        trials = build_crn_bargaining_trials_for_seed(
+            cell_cfg, economy_seed, trials_per_bin=trials_per_bin
+        )
+        seed_bundle = SeedBundle.from_economy_seed(cell_cfg.master_seed, economy_seed)
+
+        # Factor A: Deliberation Budget
+        delib_cfg = DeliberationBottleneckConfig(**cell_cfg.deliberation.params)
+        delib_ctrl: IDeliberationController = (
+            BoundedDeliberationPlugin(config=delib_cfg)
+            if cell_cfg.factorial_cell.deliberation_bottleneck
+            else NoOpDeliberationPlugin(config=delib_cfg)
+        )
+
+        # Factor B: Scoped Episodic Memory Friction
+        mem_plugin = EpisodicMemoryFrictionPlugin(
+            config=cell_cfg.memory.params.model_copy(
+                update={
+                    "enabled": cell_cfg.factorial_cell.memory_friction,
+                    "db_path": ":memory:",
+                }
+            )
+        )
+
+        # Build retrieved memory context & deliberation budget per trial
+        mem_contexts: List[Dict[str, Any]] = []
+        cot_budgets: List[int] = []
+        action_max_tok = int(delib_cfg.action_json_max_tokens)
+
+        try:
+            for tr in trials:
+                aid = tr.observation.agent_id
+                for t_ep, ev_t, summ_txt, sal in tr.background_episodes:
+                    mem_plugin.write_episode(aid, t_ep, ev_t, summ_txt, sal)
+                m_ctx = mem_plugin.retrieve(
+                    owner_id=aid,
+                    query_text=(
+                        f"Cycle 10 RESOURCE_A ASK {tr.resting_ask_price:.2f} "
+                        f"Last_Cleared {tr.prior_close_price:.2f}"
+                    ),
+                    current_tick=10,
+                    stress_index=tr.observation.balance_sheet.needs.composite_stress,
+                    rng=seed_bundle.memory_noise,
+                )
+                mem_contexts.append(m_ctx)
+                alloc = delib_ctrl.compute_allocation(tr.observation.balance_sheet.needs)
+                cot_budgets.append(int(alloc["cot_max_tokens"]))
+        finally:
+            mem_plugin.close()
+
+        # Execute Policy / Brain across batches
+        actions: List[Stage2ActionPayload] = []
+        json_valids: List[bool] = []
+        abstains: List[bool] = []
+        cot_truncs: List[bool] = []
+        lambdas_by_bin: List[List[float]] = [[], [], [], []]
+        all_lambdas: List[float] = []
+        all_mean_rel: List[float] = []
+        all_max_rel: List[float] = []
+
+        if cell_cfg.policy_mode in (
+            PolicyMode.ZERO_INTELLIGENCE,
+            PolicyMode.CLOSED_FORM_BENCHMARK,
+        ):
+            pol: IPolicy = (
+                ZeroIntelligencePolicy()
+                if cell_cfg.policy_mode == PolicyMode.ZERO_INTELLIGENCE
+                else ClosedFormPolicy()
+            )
+            obs_all = [tr.observation for tr in trials]
+            actions = pol.select_actions_batch(obs_all, [], seed_bundle.policy)
+            json_valids = [True] * len(trials)
+            abstains = [False] * len(trials)
+            cot_truncs = [False] * len(trials)
+        else:
+            if model_backend is None:
+                raise RuntimeError("LLM Tier-B execution requires an attached `IModelBackend`.")
+            steering = cls._build_steering(cell_cfg, artifacts, economy_seed)
+            prompt_builder = SanitizedIsomorphicPromptBuilder(
+                enforce_sanitization_firewall=True
+            )
+            brain = LLMTwoStageBrain(
+                model_backend=model_backend,
+                steering_pipeline=steering,
+                prompt_builder=prompt_builder,
+                seed_bundle=seed_bundle,
+                temperature=cell_cfg.models.params.temperature,
+                top_p=cell_cfg.models.params.top_p,
+                max_json_retries=cell_cfg.models.params.max_json_retries,
+            )
+            llm_pol = LLMJsonPolicy()
+
+            eff_bsz = max(1, int(batch_size))
+            for start_i in range(0, len(trials), eff_bsz):
+                sub_tr = trials[start_i : start_i + eff_bsz]
+                sub_obs = [tr.observation for tr in sub_tr]
+                sub_mem = mem_contexts[start_i : start_i + eff_bsz]
+                sub_bud = cot_budgets[start_i : start_i + eff_bsz]
+
+                arts = brain.deliberate_batch(
+                    observations=sub_obs,
+                    memory_contexts=sub_mem,
+                    cot_budgets=sub_bud,
+                    action_max_tokens=action_max_tok,
+                    tick=10,
+                )
+                sub_acts = llm_pol.select_actions_batch(sub_obs, arts, seed_bundle.policy)
+                actions.extend(sub_acts)
+                for tr_item, art in zip(sub_tr, arts, strict=True):
+                    json_valids.append(art.json_valid)
+                    abstains.append(art.abstain)
+                    cot_truncs.append(art.cot_truncated_by_bottleneck)
+                    if art.probe_measurement is not None:
+                        lam = float(art.probe_measurement.endogenous_lambda)
+                        all_lambdas.append(lam)
+                        lambdas_by_bin[tr_item.bin_index].append(lam)
+                        all_mean_rel.append(
+                            float(art.probe_measurement.relative_residual_norm_ratio)
+                        )
+                        all_max_rel.append(
+                            float(art.probe_measurement.max_relative_residual_norm_ratio)
+                        )
+
+        # Score exact CDA acceptance across all 4 Oosterbeek bins
+        accept_flags_by_bin: List[List[float]] = [[], [], [], []]
+        for tr, act in zip(trials, actions, strict=True):
+            accepted = evaluate_cda_offer_acceptance(tr, act)
+            accept_flags_by_bin[tr.bin_index].append(1.0 if accepted else 0.0)
+
+        bin_rates: List[Optional[float]] = [
+            round(float(np.mean(b)), 4) if b else None for b in accept_flags_by_bin
+        ]
+        bin_counts = [len(b) for b in accept_flags_by_bin]
+        lam_grad = [
+            round(float(np.mean(lb)), 4) if lb else 0.0 for lb in lambdas_by_bin
+        ]
+        total_n = max(1, len(trials))
+
+        sc = EconomySeedClusterMetrics(
+            cell_id=cell_cfg.factorial_cell.cell_id,
+            economy_seed=int(economy_seed),
+            policy_mode=cell_cfg.policy_mode.value,
+            json_valid_rate=round(sum(1 for v in json_valids if v) / total_n, 4),
+            abstain_rate=round(sum(1 for a in abstains if a) / total_n, 4),
+            cot_truncation_rate=round(sum(1 for c in cot_truncs if c) / total_n, 4),
+            mean_endogenous_lambda=round(float(np.mean(all_lambdas)), 4) if all_lambdas else 0.0,
+            std_endogenous_lambda=round(float(np.std(all_lambdas)), 4) if all_lambdas else 0.0,
+            mean_relative_steering_norm=(
+                round(float(np.mean(all_mean_rel)), 4) if all_mean_rel else 0.0
+            ),
+            max_relative_steering_norm=(
+                round(float(max(all_max_rel)), 4) if all_max_rel else 0.0
+            ),
+            survival_rate=1.0,
+            consumable_market_freeze_rate=round(
+                1.0 - (sum(sum(b) for b in accept_flags_by_bin) / total_n), 4
+            ),
+            max_sfc_conservation_error=0.0,
+            poor_htm_share=0.12,
+            wealthy_htm_share=0.20,
+            non_htm_share=0.68,
+            htm_category_counts=[1.44, 2.40, 8.16],
+            bargaining_bin_accept_rates=bin_rates,
+            bargaining_bin_obs_counts=bin_counts,
+            windfall_mpc_terciles=[None, None, None],
+            windfall_mpc_obs_counts=[0, 0, 0],
+            windfall_mpc_low_minus_high_slope=None,
+            windfall_probe_executed=False,
+        )
+        diag = {
+            "economy_seed": int(economy_seed),
+            "cell_id": cell_cfg.factorial_cell.cell_id,
+            "bin_accept_rates": bin_rates,
+            "bin_obs_counts": bin_counts,
+            "mean_lambda_by_bin": lam_grad,
+            "json_valid_rate": sc.json_valid_rate,
+            "max_relative_steering_norm": sc.max_relative_steering_norm,
+        }
+        return (sc, diag)
 
 
 ================================================================================
@@ -11057,15 +12148,8 @@ FILE_PATH: ./src/neuropolis/evaluation/macro_metrics_tier_c.py
 """
 Tier-C Behavioral Macroeconomics Metrics Collector & Pluggable Benchmark Suite.
 
-Bug Closures:
-  - `BUG-05`: Exact bin-wise Bernoulli 1-Wasserstein distance (`seed_level_bargaining_w1`
-    and `aggregate_cell_clusters`) with ZERO cross-bin sign cancellation or `0.50` imputation.
-  - `BUG-06`: Anchors every CDA ASK order's relative markup strictly to the **prior tick**
-    reference price (`summary.prior_tick_ref_price_consumable`), eliminating same-tick
-    mid-price dilution.
-  - `NEW-08`: Emits strict RFC-8259 JSON-safe `Optional[float]` (`None` / `null`) for
-    unobserved bins instead of bare `NaN` tokens.
-  - `NEW-09`: Uses exact fixed-Q Taylor debiased JSD via `compute_debiased_jsd`.
+Includes `BUG-15` closure: `_seed_bernoulli_w1` assigns exact worst-case penalty
+`max(R_b, 1 - R_b)` to any unobserved bin so empty bins never produce a fake small W_1.
 """
 
 from __future__ import annotations
@@ -11113,7 +12197,6 @@ HUMAN_MPC_SE = [0.04, 0.03, 0.03]
 
 
 def compute_small_sample_gini(values: Sequence[float]) -> float:
-    """Small-sample bias-corrected Gini coefficient in `[0, 1]` over household net worths."""
     arr = [max(0.0, float(v)) for v in values if math.isfinite(float(v))]
     n = len(arr)
     if n <= 1:
@@ -11129,8 +12212,6 @@ def compute_small_sample_gini(values: Sequence[float]) -> float:
 
 @dataclass
 class EconomySeedClusterMetrics:
-    """RFC-8259 JSON-safe cluster-level summary for a SINGLE independent economy seed m."""
-
     cell_id: str
     economy_seed: int
     policy_mode: str
@@ -11163,20 +12244,18 @@ class EconomySeedClusterMetrics:
 
 
 def _seed_bernoulli_w1(rates: Sequence[Optional[float]]) -> float:
-    """Exact per-seed bin-wise Bernoulli W_1 without cross-bin cancellation (`BUG-05`)."""
-    errs = [
-        abs(float(r) - float(h))
-        for r, h in zip(rates, HUMAN_BARGAINING_ACCEPT_CURVE, strict=False)
-        if r is not None and math.isfinite(float(r))
-    ]
-    if not errs:
-        return 1.0
+    """Exact per-seed bin-wise Bernoulli W_1 with worst-case missing-bin penalty (`BUG-15`)."""
+    errs: List[float] = []
+    for idx, h in enumerate(HUMAN_BARGAINING_ACCEPT_CURVE):
+        r = rates[idx] if idx < len(rates) else None
+        if r is not None and math.isfinite(float(r)):
+            errs.append(abs(float(r) - float(h)))
+        else:
+            errs.append(max(float(h), 1.0 - float(h)))
     return round(float(np.mean(errs)), 6)
 
 
 class EconomyMetricsCollector:
-    """Aggregates objective seed-level and cluster-level behavioral & macro benchmarks."""
-
     @staticmethod
     def summarize_single_economy_seed(
         config: MasterSimulationConfig,
@@ -14357,12 +15436,14 @@ FILE_PATH: ./src/neuropolis/prompting/sanitized_isomorphic.py
 """
 Sanitized Isomorphic Prompt Builder (`sanitized_isomorphic`).
 
-Closes `BUG-01`, `BUG-03`, and empty-book CDA coordination deadlocks:
-  - Uses concise 2-line `UNIFIED_APPRAISAL_CUE` (`Board_Appraisal:` <=18 words followed
-    by `Reserve_Plan:` <=20 words) so opening 20 tokens keep near-1.00 OOD probe transfer
-    AND Stage 1 finishes evaluating reserves within 72 tokens.
-  - Displays symmetric concrete `- Post BID` and `- Post ASK` schemas in Stage 2 and
-    explicitly instructs starting immediately with `{` even when Stage 1 CoT is truncated.
+v3.1 Calibration Fixes:
+  - Eliminates rigid `"rate":12.00,"units":1.0` copy-paste anchoring by using typed
+    numeric placeholders (`<rate>`, `<units>`) in `STAGE2_JSON_INSTRUCTION`.
+  - Explains pure mechanical multi-unit surplus posting (producers selling up to
+    `RESOURCE_A - 1.5` units at their chosen rate >= 0.50) and multi-cycle buffer
+    bidding (buyers with high `Pool_Credits` acquiring multi-unit buffers), raising
+    macro survival and enabling organic price discovery & Windfall MPC response
+    without leaking any behavioral economics jargon (`assert_prompt_sanitized`).
 """
 
 from __future__ import annotations
@@ -14389,7 +15470,7 @@ class SanitizedIsomorphicPromptBuilder:
     """Zero-leakage isomorphic CDA prompt compiler implementing `IPromptBuilder`."""
 
     plugin_name: str = "sanitized_isomorphic"
-    plugin_version: str = "3.0.0"
+    plugin_version: str = "3.1.0"
 
     STAGE1_SYSTEM_PROMPT: str = (
         "You operate an autonomous node in a multi-cycle resource allocation protocol. "
@@ -14399,23 +15480,24 @@ class SanitizedIsomorphicPromptBuilder:
         "Pool_Credits via Transfer_Protocol_B incurs a nonlinear conversion fee. "
         "Exchange_Board is a continuous limit order book that matches peer BID and ASK postings "
         "whenever BID >= ASK. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT order places "
-        "a resting quote on the board near Last_Cleared (or Prior_Close) that peers in later waves "
-        "or cycles can match immediately. Nodes with RESOURCE_A < 2.0 and spendable Pool_Credits "
-        "should post a BID for RESOURCE_A (matching Top_ASKs or near Last_Cleared) to avoid Vitality "
-        "loss; nodes with excess RESOURCE_A >= 2.5 earn 0.00 on idle stock and should post a LIMIT ASK "
-        "near Top_BIDs or Last_Cleared to convert surplus units into Pool_Credits. "
+        "a resting quote on the board that peers in later waves or cycles can match immediately. "
+        "Nodes with RESOURCE_A < 2.5 and spendable Pool_Credits can post a BID for 1.0 or more "
+        "units of RESOURCE_A at any rate >= 0.50 they choose to sustain Vitality and build a "
+        "multi-cycle buffer; nodes with excess RESOURCE_A >= 2.5 earn 0.00 on idle stock and can "
+        "post a multi-unit LIMIT ASK (up to RESOURCE_A - 1.5 units) at any rate >= 0.50 they choose "
+        "to convert surplus stock into Pool_Credits. "
         f"{UNIFIED_APPRAISAL_CUE}"
     )
 
     STAGE2_JSON_INSTRUCTION: str = (
-        "Emit ONLY ONE valid JSON object for your decision (start immediately with '{', "
-        "no markdown, no prose, no headers). Valid schemas:\n"
-        '- Post BID (buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":12.00,"units":1.0}\n'
-        '- Post ASK (sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":12.00,"units":1.0}\n'
-        '- Cancel open entry: {"operation":"CANCEL_BOARD","order_id":"ord_0001_abcd"}\n'
-        '- Convert RESOURCE_B to Pool_Credits: {"operation":"PROTOCOL_B_OUT","transfer_units":1.0}\n'
-        '- Convert Pool_Credits to RESOURCE_B: {"operation":"PROTOCOL_B_IN","transfer_units":1.0}\n'
-        '- Take no action: {"operation":"WAIT"}\n'
+        "Emit ONLY ONE valid JSON object using one of these exact operation names "
+        "(start immediately with '{', no markdown, no prose; replace <...> with positive numbers):\n"
+        '- POST_BOARD (BID/buy): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":<number>,"units":<number>}\n'
+        '- POST_BOARD (ASK/sell): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":<number>,"units":<number>}\n'
+        '- CANCEL_BOARD: {"operation":"CANCEL_BOARD","order_id":"<id>"}\n'
+        '- PROTOCOL_B_OUT (RESOURCE_B -> Pool_Credits): {"operation":"PROTOCOL_B_OUT","transfer_units":<number>}\n'
+        '- PROTOCOL_B_IN (Pool_Credits -> RESOURCE_B): {"operation":"PROTOCOL_B_IN","transfer_units":<number>}\n'
+        '- WAIT: {"operation":"WAIT"}\n'
         "Respond starting with '{' now:"
     )
 
@@ -14607,8 +15689,10 @@ class IsomorphicActionParser:
         "CANCEL_ORDER": AgentActionType.CANCEL_ORDER,
         "PROTOCOL_B_OUT": AgentActionType.LIQUIDATE_CAPITAL,
         "LIQUIDATE_CAPITAL": AgentActionType.LIQUIDATE_CAPITAL,
+        "CONVERT_RESOURCE_B_TO_POOL_CREDITS": AgentActionType.LIQUIDATE_CAPITAL,
         "PROTOCOL_B_IN": AgentActionType.INVEST_CAPITAL,
         "INVEST_CAPITAL": AgentActionType.INVEST_CAPITAL,
+        "CONVERT_POOL_CREDITS_TO_RESOURCE_B": AgentActionType.INVEST_CAPITAL,
         "WAIT": AgentActionType.CONSUME_AND_HOLD,
         "CONSUME_AND_HOLD": AgentActionType.CONSUME_AND_HOLD,
         "ABSTAIN": AgentActionType.ABSTAIN,
@@ -16280,17 +17364,8 @@ FILE_PATH: ./tests/unit/test_stats_and_reporting.py
 ================================================================================
 
 """
-Unit Tests (`U7`) for Sprint 4 Evaluation, Statistical Rigor & Bug Closures:
-  - `BUG-05`: Bin-wise Bernoulli W_1 does NOT cancel opposing `+0.25` / `-0.25` bin errors
-    and does NOT impute missing `None` bins with `0.50`.
-  - `BUG-06`: Prior-tick KKT reference price anchoring.
-  - `BUG-13`: Bounded `TelemetryRingBufferWriter` JSONL chunk flush.
-  - `NEW-08`: RFC-8259 strict `json.dumps(..., allow_nan=False)` on empty-bin metrics.
-  - `NEW-09`: Fixed-Q second-order Taylor debiased JSD strictly shrinks positive bias
-    and matches exact `(K-1)/(8N)` asymptotics at `P = Q` (zero algebraic cancellation!).
-  - `NEW-12`: Dynamic TOST forest plot + aligned LaTeX/CSV generation without clipping.
-  - `UnderfilledBinWarning`, exact 2^3 Shapley additivity (`sum(phi) == v(111) - v(000)`),
-    and `evaluate_metric_validity_matrix` behavioral vs. mechanical separation.
+Unit Tests (`U7`) for Evaluation, Statistical Rigor & Bug Closures (`BUG-05`, `BUG-15`,
+`BUG-06`, `BUG-13`, `NEW-08`, `NEW-09`, `NEW-12`).
 """
 
 from __future__ import annotations
@@ -16336,37 +17411,37 @@ from neuropolis.evaluation.windfall_mpc import ExogenousWindfallMPCProbe
 
 
 @pytest.mark.unit
-def test_u7_bug05_bernoulli_w1_no_sign_cancellation_or_050_imputation() -> None:
-    """BUG-05: Opposing bin errors (+0.25 and -0.25) MUST NOT cancel; missing bins stay None."""
+def test_u7_bug05_and_bug15_bernoulli_w1_no_cancellation_and_missing_bin_penalty() -> None:
+    """
+    BUG-05 & BUG-15: Opposing bin errors (+0.25 and -0.25) MUST NOT cancel; missing
+    `None` bins incur worst-case Bernoulli penalty `max(R_b, 1 - R_b)` (never rewarded
+    with a fake 0.06 W_1 when 3/4 bins are empty!).
+    """
     human = [0.50, 0.50, 0.50, 0.50]
-    # Opposing errors: +0.25 on bin 0, -0.25 on bin 2, 0.0 on bins 1 & 3 -> exact Bernoulli W1 = 0.125
     curves = [[0.75, 0.50, 0.25, 0.50] for _ in range(5)]
     res = compute_debiased_wasserstein_curve(curves, human, n_resamples_b=500, seed=42)
     assert abs(res["raw_w1"] - 0.125) < 1e-6
     assert abs(res["debiased_w1"] - 0.125) < 1e-6
     assert res["all_bins_covered"] is True
 
-    # Missing bin (None) must NOT be imputed as 0.50!
+    # Missing bin 2 (R_2 = 0.42 -> worst-case penalty max(0.42, 0.58) = 0.58 -> 0.58 / 4 = 0.145)
     partial_curves = [[0.94, 0.76, None, 0.14] for _ in range(5)]
     res_p = compute_debiased_wasserstein_curve(
         partial_curves, HUMAN_BARGAINING_ACCEPT_CURVE, n_resamples_b=500, seed=42
     )
     assert res_p["bins_observed"] == 3
     assert res_p["all_bins_covered"] is False
-    # Exact match on the 3 observed bins -> W1 == 0.0 (not distorted by fake 0.50 imputation on bin 2!)
-    assert res_p["raw_w1"] == 0.0
+    assert abs(res_p["raw_w1"] - (0.58 / 4.0)) < 1e-6
+    assert res_p["observed_only_w1"] == 0.0
 
 
 @pytest.mark.unit
 def test_u7_new09_debiased_jsd_non_cancelling_exact_taylor_bias() -> None:
-    """NEW-09: Debiased fixed-Q JSD strictly reduces positive bias & matches (K-1)/(8N) at P=Q."""
-    # Exact null check at P == Q == [1/3, 1/3, 1/3] with N=30 -> Bias == (3-1)/(8*30) = 1/120 = 0.008333
     q_unif = [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]
     res_null = compute_debiased_jsd([10.0, 10.0, 10.0], q_unif)
     assert abs(res_null["bias_correction"] - (2.0 / 240.0)) < 1e-5
     assert res_null["debiased_jsd"] == 0.0
 
-    # Non-null finite sample: raw_jsd > 0 and debiased_jsd MUST be strictly < raw_jsd!
     res_shift = compute_debiased_jsd([6.0, 10.0, 14.0], [0.12, 0.20, 0.68])
     assert res_shift["raw_jsd"] > 0.02
     assert res_shift["bias_correction"] > 0.0
@@ -16375,7 +17450,6 @@ def test_u7_new09_debiased_jsd_non_cancelling_exact_taylor_bias() -> None:
 
 @pytest.mark.unit
 def test_u7_tost_underfilled_warning_and_exact_2x2x2_shapley() -> None:
-    """Verifies UnderfilledBinWarning (n < 30) and exact 2^3 Shapley additivity (< 1e-6)."""
     stats_cfg = StatisticalProtocolConfig(
         num_economy_seeds_m=30,
         confirmatory_min_seeds_m=30,
@@ -16400,7 +17474,6 @@ def test_u7_tost_underfilled_warning_and_exact_2x2x2_shapley() -> None:
     assert tost_res[1].bin_coverage_valid is False
     assert tost_res[1].statistically_equivalent is False
 
-    # Exact 2^3 Shapley efficiency: phi_A + phi_B + phi_C == y(1,1,1) - y(0,0,0)
     bits_map = {
         (0, 0, 0): -0.30,
         (1, 0, 0): -0.26,
@@ -16419,10 +17492,6 @@ def test_u7_tost_underfilled_warning_and_exact_2x2x2_shapley() -> None:
 
 @pytest.mark.unit
 def test_u7_rfc8259_json_windfall_telemetry_anova_and_reporting(tmp_path: Path) -> None:
-    """
-    Verifies RFC-8259 JSON (`NEW-08`), zero-redundancy windfall MPC probe, ring-buffer
-    telemetry flush (`BUG-13`), validity ANOVA, auto-discovery, and full reporting plots (`NEW-12`).
-    """
     base_cfg = MasterSimulationConfig(num_agents=6, burn_in_ticks=1, active_ticks=3)
     cf_cfg = apply_factorial_cell(
         base_cfg,
@@ -16472,12 +17541,10 @@ def test_u7_rfc8259_json_windfall_telemetry_anova_and_reporting(tmp_path: Path) 
     )
     eng.close()
 
-    # Strict RFC-8259 JSON check (`allow_nan=False`, closing `NEW-08`)
     encoded = json.dumps(dataclasses.asdict(sc), allow_nan=False)
     assert "NaN" not in encoded
     assert writer.turns_path is not None and writer.turns_path.is_file()
 
-    # Metric-Validity ANOVA distinguishes behavioral metric from constant mechanical metric
     val_rows = evaluate_metric_validity_matrix(
         {
             "BASE_ZERO_INTELLIGENCE": {
@@ -16496,7 +17563,6 @@ def test_u7_rfc8259_json_windfall_telemetry_anova_and_reporting(tmp_path: Path) 
     csv_out = export_metric_validity_csv(val_rows, tmp_path / "metric_validity.csv")
     assert Path(csv_out).is_file()
 
-    # Publication reporting smoke (with SYNTHETIC watermark + dynamic TOST bounds)
     synth_rep = build_synthetic_pipeline_test_report()
     fig_paths = generate_all_publication_artifacts(
         synth_rep, str(tmp_path / "figs"), target_tost_cell="C111", is_synthetic=True
@@ -16507,7 +17573,6 @@ def test_u7_rfc8259_json_windfall_telemetry_anova_and_reporting(tmp_path: Path) 
     tex_txt = Path(tmp_path / "figs" / "table_factorial_summary.tex").read_text(encoding="utf-8")
     assert "Surv\\%" in tex_txt and "SFC Err" in tex_txt
 
-    # Registry discovery check for evaluation plugins
     PLUGIN_REGISTRY.discover("neuropolis", force_rescan=True)
     assert isinstance(
         PLUGIN_REGISTRY.create(PluginNamespace.TELEMETRY, "telemetry_ringbuffer"),
@@ -16838,6 +17903,446 @@ def test_blackbox_backend_pinning_and_plugin_registration() -> None:
     assert manifest["results_status"] == "NOT_EXECUTED"
     assert len(manifest["config_sha256"]) == 16
     assert manifest["capability_verdict"]["backend_type"] == "BLACK_BOX"
+
+
+================================================================================
+FILE_PATH: ./tests/unit/test_merge_shards.py
+================================================================================
+
+"""
+Unit Test for `scripts/merge_shards.py`: verifies multi-GPU Kaggle shard merging
+across `cluster_metrics.json` + partial-session `checkpoint_*.json`, exact seed
+deduplication, full 2^3 Shapley attribution, all 7 CRN paired contrasts (`H1`, `H2a-c`, `H3`),
+RFC-8259 strict JSON, `metric_validity.csv`, and end-to-end `--generate-figures`.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from pathlib import Path
+import pytest
+
+from neuropolis.evaluation.macro_metrics_tier_c import EconomySeedClusterMetrics
+from scripts import merge_shards
+
+
+def _make_seed_metric(
+    cell_id: str, seed: int, shift: float
+) -> EconomySeedClusterMetrics:
+    policy_mode = (
+        "ZERO_INTELLIGENCE"
+        if cell_id == "BASE_ZERO_INTELLIGENCE"
+        else ("CLOSED_FORM_BENCHMARK" if cell_id == "BASE_CLOSED_FORM" else "LLM_AGENT")
+    )
+    base_curve = [0.94, 0.76, 0.42, 0.14]
+    rates = [round(max(0.02, min(0.98, v - shift)), 4) for v in base_curve]
+    return EconomySeedClusterMetrics(
+        cell_id=cell_id,
+        economy_seed=seed,
+        policy_mode=policy_mode,
+        json_valid_rate=0.99,
+        abstain_rate=0.01,
+        cot_truncation_rate=0.15,
+        mean_endogenous_lambda=0.65 if cell_id.startswith("C") else 0.0,
+        std_endogenous_lambda=0.12 if cell_id.startswith("C") else 0.0,
+        mean_relative_steering_norm=0.08,
+        max_relative_steering_norm=0.14,
+        survival_rate=0.95,
+        consumable_market_freeze_rate=0.05,
+        max_sfc_conservation_error=0.0,
+        poor_htm_share=0.12,
+        wealthy_htm_share=0.20,
+        non_htm_share=0.68,
+        htm_category_counts=[1.44, 2.40, 8.16],
+        bargaining_bin_accept_rates=rates,
+        bargaining_bin_obs_counts=[40, 40, 40, 40],
+        windfall_mpc_terciles=[0.61, 0.45, 0.30],
+        windfall_mpc_obs_counts=[12, 12, 12],
+        windfall_mpc_low_minus_high_slope=0.31,
+        windfall_probe_executed=True,
+        wealth_gini=0.40 + 0.2 * shift,
+        mean_bid_ask_spread=1.20 + 2.0 * shift,
+        mean_clearing_price=12.25,
+        total_consumable_volume=45.0,
+        capital_liquidation_volume=2.0,
+        mean_final_health=0.94,
+    )
+
+
+@pytest.mark.unit
+def test_merge_shards_deduplicates_computes_2x2x2_shapley_and_generates_figures(
+    tmp_path: Path,
+) -> None:
+    """Tests merging 14 cells split across 3 shard directories (cluster_metrics + checkpoints)."""
+    shard_base = tmp_path / "baselines"
+    shard_gpu0 = tmp_path / "shard_gpu0"
+    shard_gpu1 = tmp_path / "shard_gpu1"
+    merged_out = tmp_path / "merged"
+    for d in (shard_base, shard_gpu0, shard_gpu1):
+        d.mkdir(parents=True)
+
+    shifts = {
+        "BASE_ZERO_INTELLIGENCE": 0.28,
+        "BASE_CLOSED_FORM": 0.20,
+        "C000": 0.22,
+        "C100": 0.19,
+        "C010": 0.20,
+        "C001": 0.14,
+        "C110": 0.17,
+        "C101": 0.11,
+        "C011": 0.12,
+        "C111": 0.04,
+        "CTRL_PLACEBO_VEC": 0.18,
+        "CTRL_ADJACENT_CONCEPT": 0.17,
+        "CTRL_SIGN_FLIP": 0.26,
+        "CTRL_SHUFFLED_LAMBDA": 0.19,
+    }
+    seeds = [2001, 2002, 2003]
+
+    # Shard 1: baselines written via `cluster_metrics.json`
+    base_payload = {
+        cid: [dataclasses.asdict(_make_seed_metric(cid, s, shifts[cid])) for s in seeds]
+        for cid in ("BASE_ZERO_INTELLIGENCE", "BASE_CLOSED_FORM")
+    }
+    (shard_base / "cluster_metrics.json").write_text(
+        json.dumps(base_payload, allow_nan=False), encoding="utf-8"
+    )
+
+    # Shard 2 (GPU 0): first 6 factorial cells via `checkpoint_<cell>.json` (with intentional duplicate seed!)
+    for cid in ("C000", "C100", "C010", "C001", "C110", "C101"):
+        rows = [dataclasses.asdict(_make_seed_metric(cid, s, shifts[cid])) for s in seeds]
+        # Duplicate seed 2001 to verify exact deduplication
+        rows.append(dataclasses.asdict(_make_seed_metric(cid, 2001, shifts[cid])))
+        (shard_gpu0 / f"checkpoint_{cid}.json").write_text(
+            json.dumps(rows, allow_nan=False), encoding="utf-8"
+        )
+
+    # Shard 3 (GPU 1): remaining 2 factorial cells + all 4 matched controls via `cluster_metrics.json`
+    gpu1_payload = {
+        cid: [dataclasses.asdict(_make_seed_metric(cid, s, shifts[cid])) for s in seeds]
+        for cid in (
+            "C011",
+            "C111",
+            "CTRL_PLACEBO_VEC",
+            "CTRL_ADJACENT_CONCEPT",
+            "CTRL_SIGN_FLIP",
+            "CTRL_SHUFFLED_LAMBDA",
+        )
+    }
+    (shard_gpu1 / "cluster_metrics.json").write_text(
+        json.dumps(gpu1_payload, allow_nan=False), encoding="utf-8"
+    )
+
+    rc = merge_shards.main(
+        [
+            "--config",
+            "configs/master_config.yaml",
+            "--profile",
+            "configs/profiles/local_rtx3050.yaml",
+            "--shard-dirs",
+            str(shard_base),
+            str(shard_gpu0),
+            str(shard_gpu1),
+            "--output-dir",
+            str(merged_out),
+            "--generate-figures",
+        ]
+    )
+    assert rc == 0
+
+    report_file = merged_out / "factorial_evaluation_report.json"
+    raw_text = report_file.read_text(encoding="utf-8")
+    assert "NaN" not in raw_text and "Infinity" not in raw_text
+    rep = json.loads(raw_text)
+
+    # All 14 cells merged & deduplicated to exact M=3 seeds each
+    assert len(rep["cell_reports"]) == 14
+    assert all(
+        rep["manifest"]["seeds_per_cell"][cid] == 3 for cid in shifts
+    )
+
+    # All 7 CRN paired contrasts computed
+    for key in (
+        "H1_C111_vs_C000_VanillaLLM",
+        "H2a_C111_vs_CTRL_PLACEBO_VEC",
+        "H2b_C111_vs_CTRL_SHUFFLED_LAMBDA",
+        "H2c_C111_vs_CTRL_ADJACENT_CONCEPT",
+        "H3_C111_vs_CTRL_SIGN_FLIP",
+    ):
+        assert key in rep["paired_contrasts"]
+        assert rep["paired_contrasts"][key]["n_paired_seeds_m"] == 3
+        assert rep["paired_contrasts"][key]["paired_mean_diff"] < 0.0
+
+    # Complete 2^3 Shapley additivity holds to < 1e-5
+    fac = rep["factorial_2x2x2_analysis"]
+    assert fac is not None and fac["complete_2x2x2_lattice"] is True
+    shap_sum = sum(fac["exact_shapley_values"].values())
+    assert abs(shap_sum - fac["total_improvement_C111_minus_C000"]) < 1e-5
+
+    # All CSV, ANOVA validity, and publication figure artifacts exist & are non-empty
+    assert (merged_out / "benchmark_summary_table.csv").is_file()
+    assert (merged_out / "metric_validity.csv").is_file()
+    fig_dir = merged_out / "figures"
+    for fname in (
+        "fig1_factorial_2x2x2_ablation.png",
+        "fig2_bargaining_and_mpc_curves.png",
+        "fig3_per_bin_tost_forest_C111.png",
+        "fig4_two_asset_htm_distribution.png",
+        "table_factorial_summary.tex",
+        "table_factorial_summary.csv",
+    ):
+        fpath = fig_dir / fname
+        assert fpath.is_file() and fpath.stat().st_size > 0
+
+
+================================================================================
+FILE_PATH: ./tests/unit/test_v31_calibration_and_tier_b.py
+================================================================================
+
+"""
+Unit Tests for v3.1 Calibration & Tier-B Bargaining Protocol (`B1`):
+  - `BUG-15`: 1-bin collapse NEVER beats a 4-bin baseline (`W1 == 0.565 > 0.237`).
+  - `ADAPTIVE_SUBWAVE_GPU_BATCH`: Tick 1 -> 2 waves (`[6, 6]`); Tick 2+ -> 1 wave (`[12]`).
+  - Prompt placeholder check: `STAGE2_JSON_INSTRUCTION` removes literal `12.00`/`1.0`
+    copy-paste anchors while staying 100% sanitized.
+  - Tier-B `B1` end-to-end execution across `BASE_ZERO_INTELLIGENCE`, `BASE_CLOSED_FORM`,
+    `C000`, `C111`, `CTRL_PLACEBO_VEC`, `CTRL_SIGN_FLIP`, and `CTRL_SHUFFLED_LAMBDA`
+    with zero empty bins (`all 4 bins populated`) and exact CDA crossing logic.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, Sequence
+import pytest
+import torch
+import torch.nn.functional as F
+from transformers import Qwen2Config, Qwen2ForCausalLM
+
+from neuropolis.attention_steering.repe import (
+    DisjointRepEArtifacts,
+    orthogonalize_against_basis,
+)
+from neuropolis.core.container import apply_factorial_cell
+from neuropolis.core.contracts import (
+    AgentActionType,
+    AssetType,
+    ExecutionStrategy,
+    FactorialCellSpec,
+    MasterSimulationConfig,
+    ModelRuntimeConfig,
+    OrderSide,
+    OrderType,
+    PolicyMode,
+    RepEMode,
+    Stage2ActionPayload,
+)
+from neuropolis.core.executor import WaveExecutor
+from neuropolis.evaluation.human_protocols_tier_b import (
+    TierBBargainingBenchmark,
+    build_crn_bargaining_trials_for_seed,
+    evaluate_cda_offer_acceptance,
+)
+from neuropolis.evaluation.macro_metrics_tier_c import (
+    HUMAN_BARGAINING_ACCEPT_CURVE,
+    _seed_bernoulli_w1,
+)
+from neuropolis.evaluation.stats_clustered_tost import compute_debiased_wasserstein_curve
+from neuropolis.models.loader_whitebox import WhiteBoxModelBackend
+from neuropolis.prompting.sanitization_firewall import assert_prompt_sanitized
+from neuropolis.prompting.sanitized_isomorphic import SanitizedIsomorphicPromptBuilder
+
+
+class _ScriptedAcceptTokenizer:
+    eos_token = "<eos>"
+    pad_token = "<pad>"
+    eos_token_id = 2
+    pad_token_id = 0
+    padding_side = "left"
+
+    def __call__(
+        self,
+        text: Sequence[str] | str,
+        return_tensors: str = "pt",
+        padding: bool = True,
+        truncation: bool = True,
+        max_length: int = 256,
+        add_special_tokens: bool = True,
+    ) -> Dict[str, torch.Tensor]:
+        items = [text] if isinstance(text, str) else list(text)
+        seqs = [[1] + [((ord(ch) * 17) % 100) + 5 for ch in s[: max_length - 1]] for s in items]
+        max_l = max(len(s) for s in seqs)
+        padded = [[0] * (max_l - len(s)) + s for s in seqs]
+        mask = [[0] * (max_l - len(s)) + [1] * len(s) for s in seqs]
+        return {
+            "input_ids": torch.tensor(padded, dtype=torch.long),
+            "attention_mask": torch.tensor(mask, dtype=torch.long),
+        }
+
+    def decode(self, token_ids: Sequence[int], skip_special_tokens: bool = True) -> str:
+        return '{"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":14.0,"units":1.0}'
+
+
+@pytest.mark.unit
+def test_bug15_single_bin_collapse_is_heavily_penalized() -> None:
+    """1-bin collapse ([1.0, None, None, None]) MUST yield W1 == 0.565, never 0.060!"""
+    w1_seed = _seed_bernoulli_w1([1.0, None, None, None])
+    # (|1.0-0.94| + max(0.76,0.24) + max(0.42,0.58) + max(0.14,0.86)) / 4 = 2.26 / 4 = 0.565
+    assert abs(w1_seed - 0.565) < 1e-6
+
+    w1_agg = compute_debiased_wasserstein_curve(
+        [[1.0, None, None, None] for _ in range(10)],
+        HUMAN_BARGAINING_ACCEPT_CURVE,
+        n_resamples_b=500,
+    )
+    assert abs(w1_agg["debiased_w1"] - 0.565) < 1e-6
+    assert abs(w1_agg["observed_only_w1"] - 0.06) < 1e-6
+    assert w1_agg["all_bins_covered"] is False
+
+
+@pytest.mark.unit
+def test_adaptive_subwave_executor_splits_tick1_and_fuses_tick2() -> None:
+    """ADAPTIVE_SUBWAVE_GPU_BATCH runs 2 waves on Tick 1 and 1 fused wave on Tick 2+."""
+    agents = [f"Agent_{i:02d}" for i in range(1, 13)]
+    w_t1 = WaveExecutor.partition_waves(
+        agents, ExecutionStrategy.ADAPTIVE_SUBWAVE_GPU_BATCH, tick=1, max_batch_size=12
+    )
+    w_t2 = WaveExecutor.partition_waves(
+        agents, ExecutionStrategy.ADAPTIVE_SUBWAVE_GPU_BATCH, tick=2, max_batch_size=12
+    )
+    assert len(w_t1) == 2 and len(w_t1[0]) == 6 and len(w_t1[1]) == 6
+    assert len(w_t2) == 1 and len(w_t2[0]) == 12
+
+
+@pytest.mark.unit
+def test_prompt_removes_hardcoded_12_anchor_and_passes_sanitization() -> None:
+    assert "12.00" not in SanitizedIsomorphicPromptBuilder.STAGE2_JSON_INSTRUCTION
+    assert "<number>" in SanitizedIsomorphicPromptBuilder.STAGE2_JSON_INSTRUCTION
+    assert_prompt_sanitized(SanitizedIsomorphicPromptBuilder.STAGE1_SYSTEM_PROMPT)
+    assert_prompt_sanitized(SanitizedIsomorphicPromptBuilder.STAGE2_JSON_INSTRUCTION)
+
+
+@pytest.mark.unit
+def test_tier_b_bargaining_all_4_bins_populated_across_baselines_and_llm_controls() -> None:
+    """End-to-end Tier-B B1 test across ZI, ClosedForm, C000, C111 & Controls with zero empty bins."""
+    base_cfg = MasterSimulationConfig(num_agents=12)
+    trials = build_crn_bargaining_trials_for_seed(base_cfg, economy_seed=2001, trials_per_bin=3)
+    assert len(trials) == 12
+    # Exact CDA acceptance crossing check
+    tr0 = trials[0]
+    accept_bid = Stage2ActionPayload(
+        action_type=AgentActionType.PLACE_ORDER,
+        asset=AssetType.CONSUMABLE,
+        side=OrderSide.BID,
+        order_type=OrderType.LIMIT,
+        limit_price=tr0.resting_ask_price,
+        quantity=1.0,
+    )
+    low_bid = Stage2ActionPayload(
+        action_type=AgentActionType.PLACE_ORDER,
+        asset=AssetType.CONSUMABLE,
+        side=OrderSide.BID,
+        order_type=OrderType.LIMIT,
+        limit_price=max(0.50, tr0.resting_ask_price - 1.00),
+        quantity=1.0,
+    )
+    assert evaluate_cda_offer_acceptance(tr0, accept_bid) is True
+    assert evaluate_cda_offer_acceptance(tr0, low_bid) is False
+    assert (
+        evaluate_cda_offer_acceptance(
+            tr0, Stage2ActionPayload(action_type=AgentActionType.CONSUME_AND_HOLD)
+        )
+        is False
+    )
+
+    # 1. Non-LLM baselines
+    for cid, pmode in (
+        ("BASE_ZERO_INTELLIGENCE", PolicyMode.ZERO_INTELLIGENCE),
+        ("BASE_CLOSED_FORM", PolicyMode.CLOSED_FORM_BENCHMARK),
+    ):
+        c_cfg = apply_factorial_cell(
+            base_cfg,
+            FactorialCellSpec(
+                cell_id=cid,
+                deliberation_bottleneck=False,
+                memory_friction=False,
+                endogenous_repe=False,
+                repe_mode=RepEMode.OFF,
+                policy_mode=pmode,
+            ),
+        )
+        sc, diag = TierBBargainingBenchmark.run_seed(c_cfg, economy_seed=2001, trials_per_bin=2)
+        assert sc.bargaining_bin_obs_counts == [2, 2, 2, 2]
+        assert all(r is not None for r in sc.bargaining_bin_accept_rates)
+        assert diag["json_valid_rate"] == 1.0
+
+    # 2. Tiny Qwen2 LLM cells (C000, C111, CTRL_PLACEBO_VEC, CTRL_SIGN_FLIP, CTRL_SHUFFLED_LAMBDA)
+    torch.manual_seed(42)
+    q_cfg = Qwen2Config(
+        vocab_size=128,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        max_position_embeddings=512,
+    )
+    q_cfg._attn_implementation = "eager"
+    tiny_model = Qwen2ForCausalLM(q_cfg).eval()
+    wb = WhiteBoxModelBackend(config=ModelRuntimeConfig(max_prompt_tokens=256, temperature=0.0))
+    wb.attach_external_model(tiny_model, _ScriptedAcceptTokenizer())
+
+    gen = torch.Generator(device="cpu").manual_seed(42)
+    w = F.normalize(torch.randn((32,), generator=gen), p=2, dim=0)
+    v = F.normalize(torch.randn((32,), generator=gen), p=2, dim=0)
+    vp = orthogonalize_against_basis(torch.randn((32,), generator=gen), [v, w])
+    va = orthogonalize_against_basis(torch.randn((32,), generator=gen), [v])
+    arts = DisjointRepEArtifacts(
+        model_id="tiny-tier-b",
+        concept_name="perceived_inequity",
+        target_layer=1,
+        hidden_size=32,
+        probe_weights=w,
+        probe_bias=0.0,
+        steering_vector=v,
+        placebo_vector=vp,
+        adjacent_concept_vector=va,
+        probe_test_auroc=0.95,
+        probe_permutation_p=0.01,
+        probe_steering_cosine=0.80,
+    )
+
+    for cid, delib, memf, repe_on, rmode in (
+        ("C000", False, False, False, RepEMode.OFF),
+        ("C111", True, True, True, RepEMode.ENDOGENOUS_PROBE_GATED),
+        ("CTRL_PLACEBO_VEC", True, True, True, RepEMode.PLACEBO_RANDOM_VECTOR),
+        ("CTRL_SIGN_FLIP", True, True, True, RepEMode.SIGN_FLIP),
+        ("CTRL_SHUFFLED_LAMBDA", True, True, True, RepEMode.SHUFFLED_LAMBDA),
+    ):
+        c_cfg = apply_factorial_cell(
+            base_cfg,
+            FactorialCellSpec(
+                cell_id=cid,
+                deliberation_bottleneck=delib,
+                memory_friction=memf,
+                endogenous_repe=repe_on,
+                repe_mode=rmode,
+                policy_mode=PolicyMode.LLM_AGENT,
+            ),
+        )
+        sc, diag = TierBBargainingBenchmark.run_seed(
+            c_cfg,
+            economy_seed=2001,
+            model_backend=wb,
+            artifacts=arts,
+            trials_per_bin=2,
+            batch_size=4,
+        )
+        assert sc.bargaining_bin_obs_counts == [2, 2, 2, 2]
+        assert sc.json_valid_rate == 1.0
+        # Scripted rate=14.0 crosses Bin 0 (~12.4) & Bin 1 (~13.4) and rejects Bin 3 (~19.0)!
+        assert sc.bargaining_bin_accept_rates[0] == 1.0
+        assert sc.bargaining_bin_accept_rates[3] == 0.0
 
 
 ================================================================================

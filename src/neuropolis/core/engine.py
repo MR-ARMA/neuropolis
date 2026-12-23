@@ -1,17 +1,8 @@
 """
 Pure Plugin-First `SimulationEngine` (Zero Hardcoded Algorithms).
 
-Features & Bug Closures:
-  - Dispatches all 13 canonical `LifecycleEvent` hooks cleanly through `LifecycleEventBus`.
-  - Unifies sequential and batched execution into a single `_execute_wave` method (closing
-    `NEW-02` permanently—identical episode log formatting across all execution strategies).
-  - Uses `WaveExecutor` Two-Subwave batching with live L2 book refresh between subwaves
-    (closing `BUG-08` permanently).
-  - Emits `TransitionRecord` tuples (`obs_t, action_t, reward_t, obs_{t+1}, done`) at
-    `on_tick_end` directly to `IPolicy.observe_transitions`, enabling future RL/MARL
-    policies with zero engine edits.
-  - Streams `AgentTurnRecord` rows to an optional `ITelemetryWriter` and keeps windfall
-    shadow clones lightweight via `clone_for_windfall_shadow()` (foundation for `BUG-13`).
+Passes `tick=tick` into `WaveExecutor.partition_waves` so `ADAPTIVE_SUBWAVE_GPU_BATCH`
+executes 2 subwaves on Tick 1 and 1 fused batch on Ticks 2+ (~2x T4 speedup).
 """
 
 from __future__ import annotations
@@ -138,6 +129,7 @@ class SimulationEngine:
         waves = WaveExecutor.partition_waves(
             living_ids,
             self.config.execution_strategy,
+            tick=tick,
             max_batch_size=self.max_batch_size,
         )
         self.event_bus.emit(
@@ -150,7 +142,6 @@ class SimulationEngine:
             },
         )
 
-        # Snapshot pre-tick economic values & transition inputs for RL/MARL `observe_transitions`
         ref_price_start = self.game_master.prior_tick_ref_price_consumable
         pre_tick_nw: Dict[str, float] = {
             aid: TwoAssetAccounting.compute_net_worth(
@@ -223,7 +214,6 @@ class SimulationEngine:
             Tuple[str, ObservationPacket, Stage2ActionPayload, DeliberationArtifact]
         ],
     ) -> List[AgentTurnRecord]:
-        # Fresh L2 snapshot for every micro-wave so Wave 2 sees Wave 1's posted orders (`BUG-08`)
         snapshots = self.game_master.exchange.get_all_snapshots(tick)
         c_snap = snapshots[AssetType.CONSUMABLE]
 
@@ -305,7 +295,6 @@ class SimulationEngine:
             {"tick": tick, "subwave": subwave_idx, "batch_size": len(wave_agent_ids)},
         )
 
-        # Stage 1 + Stage 2 Brain Deliberation
         deliberation_artifacts = self.brain.deliberate_batch(
             observations=observations,
             memory_contexts=mem_contexts,
@@ -322,7 +311,6 @@ class SimulationEngine:
             },
         )
 
-        # Decoupled Policy Selection (LLM JSON / ZI-C / Closed-Form / Hybrid RL)
         selected_actions = self.policy.select_actions_batch(
             observations=observations,
             deliberation_artifacts=deliberation_artifacts,
@@ -397,7 +385,6 @@ class SimulationEngine:
         action: Stage2ActionPayload,
         outcome: ActionExecutionOutcome,
     ) -> None:
-        """Single unified sanitized episode logger (permanently closes `NEW-02`)."""
         for fill in outcome.fills:
             tok = IsomorphicActionParser.ASSET_TO_TOKEN[fill.asset]
             self.memory.write_episode(
@@ -524,13 +511,6 @@ class SimulationEngine:
         self.policy.observe_transitions(transitions)
 
     def clone_for_windfall_shadow(self) -> SimulationEngine:
-        """
-        Lightweight CRN shadow clone for Exogenous Windfall MPC:
-          - Deep-copies `GameMaster` (ledger + CDA books + shocks).
-          - Clones `SeedBundle` bit-identically and isolates `IMemoryPlugin` via `iterdump()`.
-          - Shares read-only `brain` and `policy` (ZERO LLM weight duplication!).
-          - Drops `turn_records` & telemetry writer (`BUG-13` bloat eliminated).
-        """
         saved_bus = self.game_master.event_bus
         self.game_master.event_bus = None
         try:
@@ -572,10 +552,6 @@ def build_simulation_engine(
     registry: Optional[PluginRegistry] = None,
     retain_turn_records: bool = True,
 ) -> SimulationEngine:
-    """
-    Factory resolving all 8 plugin subsystems cleanly from `MasterSimulationConfig`
-    through `AppContainer` and `PluginRegistry` with zero hardcoded algorithm branches.
-    """
     reg = registry if registry is not None else PLUGIN_REGISTRY
     reg.discover("neuropolis")
     eff_seed = economy_seed if economy_seed is not None else config.master_seed
@@ -584,7 +560,6 @@ def build_simulation_engine(
     )
     container.wire_extensions()
 
-    # 1. Economics Stack
     pop_gen: IPopulationGenerator = reg.create(
         PluginNamespace.POPULATIONS,
         config.economics.population_plugin,
@@ -615,7 +590,6 @@ def build_simulation_engine(
         event_bus=container.event_bus,
     )
 
-    # 2. Memory & Deliberation Stack
     if config.memory.plugin == "noop":
         memory_plugin: IMemoryPlugin = reg.create(PluginNamespace.MEMORY, "noop")
     else:
@@ -636,7 +610,6 @@ def build_simulation_engine(
         PluginNamespace.DELIBERATION, config.deliberation
     )
 
-    # 3. Prompting & Steering Stack
     prompt_builder: IPromptBuilder = reg.create(
         PluginNamespace.PROMPTING,
         config.prompting.plugin,
@@ -655,7 +628,6 @@ def build_simulation_engine(
             else (raw_steer_list[0] if raw_steer_list else NoOpSteeringPlugin())
         )
 
-    # 4. Decoupled Brain & Policy Stack
     if config.agents.brain.plugin == "noop_brain":
         brain: IBrain = reg.create(
             PluginNamespace.BRAINS, "noop_brain", **config.agents.brain.params

@@ -1,7 +1,7 @@
 # ==============================================================================
 # PROFILE: CLOUD CONFIRMATORY SWEEP (Kaggle Dual Tesla T4, Turing sm_75)
-# `compute_dtype: "auto"` resolves cleanly to native `float16` on T4 (sm_75).
-# `Qwen2.5-7B-Instruct` 4-bit NF4 occupies ~5.5 GiB per T4 for parallel GPU shards.
+# Uses `adaptive_subwave_gpu_batch` (~2x throughput: 2 waves on Tick 1, 1 wave on Ticks 2+).
+# Steering gain `gamma*` to be confirmed via Gate 2 wide dose sweep (0..20).
 # ==============================================================================
 
 profile_name: "cloud_kaggle_t4x2"
@@ -9,7 +9,7 @@ master_seed: 2001
 num_agents: 12
 burn_in_ticks: 3
 active_ticks: 12
-execution_strategy: "two_subwave_gpu_batch"
+execution_strategy: "adaptive_subwave_gpu_batch"
 
 models:
   backend_type: "WHITE_BOX"
@@ -37,7 +37,7 @@ attention_steering:
         mode: "ENDOGENOUS_PROBE_GATED"
         concept_name: "perceived_inequity"
         target_layer: 17
-        steering_strength_gamma: 4.50
+        steering_strength_gamma: 12.0
         probe_pooling: "early_appraisal_cot"
         appraisal_window_tokens: 20
         include_prefill_last: false

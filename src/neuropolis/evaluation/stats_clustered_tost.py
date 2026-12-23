@@ -2,10 +2,10 @@
 Clustered Statistical Inference, Per-Bin IUT TOST, Bernoulli W_1, Debiased JSD & Shapley.
 
 Bug Closures:
-  - `BUG-05`: Exact bin-wise Bernoulli 1-Wasserstein `W_1 = (1/K) * sum_b |p_hat_b - R_b|`
-    with zero cross-bin sign cancellation and zero `0.50` missing-bin imputation.
-  - `NEW-09`: Exact second-order Taylor fixed-Q finite-sample bias correction for JSD:
-      Bias_JSD = (1 / (4*N)) * sum_{k: P_k > 0} [ Q_k * (1 - P_k) / (P_k + Q_k) ].
+  - `BUG-05` & `BUG-15`: Exact bin-wise Bernoulli 1-Wasserstein across ALL K bins where
+    any completely unobserved bin receives the exact worst-case Bernoulli penalty
+    `max(R_b, 1 - R_b)` (never silently omitting empty bins to manufacture a fake small W_1!).
+  - `NEW-09`: Exact second-order Taylor fixed-Q finite-sample bias correction for JSD.
 """
 
 from __future__ import annotations
@@ -69,7 +69,6 @@ def adjust_p_values(
     p_values: Sequence[float],
     method: str = "holm_bonferroni",
 ) -> List[float]:
-    """Holm-Bonferroni (FWER) or Benjamini-Hochberg (FDR) multiplicity adjustment."""
     m = len(p_values)
     if m == 0:
         return []
@@ -109,7 +108,6 @@ def clustered_bootstrap_mean(
     min_required_m: int = 30,
     seed: int = 42,
 ) -> ClusteredBootstrapSummary:
-    """Clustered non-parametric bootstrap where the sole unit is the economy seed m."""
     clean_vals = [
         float(x) for x in cluster_values if x is not None and math.isfinite(float(x))
     ]
@@ -181,7 +179,6 @@ def clustered_paired_contrast(
     min_required_m: int = 30,
     seed: int = 42,
 ) -> Dict[str, Any]:
-    """Common Random Numbers (CRN) paired cluster contrast (Cell A - Cell B)."""
     shared_seeds = sorted(set(cell_a_by_seed.keys()) & set(cell_b_by_seed.keys()))
     diffs = [float(cell_a_by_seed[s]) - float(cell_b_by_seed[s]) for s in shared_seeds]
     boot = clustered_bootstrap_mean(
@@ -222,7 +219,6 @@ def run_per_bin_tost_family(
     stats_cfg: StatisticalProtocolConfig,
     seed: int = 42,
 ) -> List[PerBinTOSTResult]:
-    """Per-Bin Intersection-Union TOST with clustered SEs & Holm-Bonferroni correction."""
     raw_results: List[PerBinTOSTResult] = []
     raw_p_max_list: List[float] = []
 
@@ -318,8 +314,11 @@ def compute_debiased_wasserstein_curve(
     seed: int = 42,
 ) -> Dict[str, Any]:
     """
-    Computes exact average bin-wise Bernoulli 1-Wasserstein distance (`BUG-05` closure):
-        W_1 = (1 / K_obs) * sum_{b in observed} |p_hat_b - R_b|
+    Computes exact average bin-wise Bernoulli 1-Wasserstein distance across ALL K bins
+    (`BUG-05` & `BUG-15` closure):
+      - Observed bin b: `|p_hat_b - R_b|`
+      - Unobserved (empty) bin b: worst-case Bernoulli penalty `max(R_b, 1 - R_b)`
+        so collapsing onto 1 bin NEVER manufactures a falsely small W_1!
     """
     h_ref = np.asarray(human_curve, dtype=np.float64)
     k_bins = int(h_ref.size)
@@ -328,6 +327,7 @@ def compute_debiased_wasserstein_curve(
         return {
             "raw_w1": 1.0,
             "debiased_w1": 1.0,
+            "observed_only_w1": 1.0,
             "ci_95": [1.0, 1.0],
             "bins_observed": 0,
             "bins_total": k_bins,
@@ -344,18 +344,25 @@ def compute_debiased_wasserstein_curve(
             if val is not None and math.isfinite(float(val)):
                 mat[r_i, c_i] = float(val)
 
-    def _bernoulli_curve_w1(sub_mat: np.ndarray) -> Tuple[float, int]:
-        abs_errs: List[float] = []
+    def _bernoulli_curve_w1(sub_mat: np.ndarray) -> Tuple[float, float, int]:
+        penalized_errs: List[float] = []
+        observed_errs: List[float] = []
         for b_i in range(k_bins):
+            r_b = float(h_ref[b_i])
             col = sub_mat[:, b_i]
             valid = col[np.isfinite(col)]
             if valid.size > 0:
-                abs_errs.append(abs(float(np.mean(valid)) - float(h_ref[b_i])))
-        if not abs_errs:
-            return (1.0, 0)
-        return (float(np.mean(abs_errs)), len(abs_errs))
+                err = abs(float(np.mean(valid)) - r_b)
+                penalized_errs.append(err)
+                observed_errs.append(err)
+            else:
+                # Exact worst-case Bernoulli penalty for missing/unobserved bin (`BUG-15`)
+                penalized_errs.append(max(r_b, 1.0 - r_b))
+        pen_w1 = float(np.mean(penalized_errs))
+        obs_w1 = float(np.mean(observed_errs)) if observed_errs else 1.0
+        return (pen_w1, obs_w1, len(observed_errs))
 
-    raw_w1, n_obs_bins = _bernoulli_curve_w1(mat)
+    raw_w1, obs_only_w1, n_obs_bins = _bernoulli_curve_w1(mat)
 
     if m == 1:
         debiased_w1 = raw_w1
@@ -365,7 +372,7 @@ def compute_debiased_wasserstein_curve(
         boot_w1s: List[float] = []
         for _ in range(n_resamples_b):
             idx = rng.integers(0, m, size=m)
-            bw1, _ = _bernoulli_curve_w1(mat[idx])
+            bw1, _, _ = _bernoulli_curve_w1(mat[idx])
             boot_w1s.append(bw1)
         mean_boot_w1 = float(np.mean(boot_w1s))
         debiased_w1 = max(0.0, 2.0 * raw_w1 - mean_boot_w1)
@@ -382,6 +389,7 @@ def compute_debiased_wasserstein_curve(
     return {
         "raw_w1": round(raw_w1, 6),
         "debiased_w1": round(debiased_w1, 6),
+        "observed_only_w1": round(obs_only_w1, 6),
         "ci_95": ci_95,
         "bins_observed": n_obs_bins,
         "bins_total": k_bins,
@@ -402,10 +410,6 @@ def compute_debiased_jsd(
     sim_category_counts: Sequence[float],
     human_category_probs: Sequence[float],
 ) -> Dict[str, float]:
-    """
-    Computes finite-sample second-order Taylor debiased Jensen-Shannon Divergence
-    (in nats, bounded in [0, ln(2)]) against fixed human target Q (`NEW-09` closure).
-    """
     counts = np.asarray(sim_category_counts, dtype=np.float64)
     q = np.asarray(human_category_probs, dtype=np.float64)
     q = np.clip(q, 1e-12, None)
@@ -446,7 +450,6 @@ def compute_debiased_jsd(
 def compute_2x2x2_factorial_effects_and_shapley(
     cell_means_by_bits: Dict[Tuple[int, int, int], float],
 ) -> Dict[str, Any]:
-    """Computes exact 2^3 main effects, Yates interactions, and exact Shapley values."""
     expected_keys: List[Tuple[int, int, int]] = [
         (a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)
     ]

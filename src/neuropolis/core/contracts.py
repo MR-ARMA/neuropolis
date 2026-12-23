@@ -1,7 +1,7 @@
 """
 Strict Pydantic v2 (`extra='forbid'`) domain, mechanistic, and configuration contracts.
 
-Single Source of Truth for Neuropolis v3 data boundaries across all 8 subsystems.
+Single Source of Truth for Neuropolis v3.1 data boundaries across all 8 subsystems.
 """
 
 from __future__ import annotations
@@ -9,11 +9,6 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-
-# ============================================================================
-# 0. STRICT BASE CONTRACT & CANONICAL ENUMS
-# ============================================================================
 
 
 class StrictContract(BaseModel):
@@ -93,6 +88,7 @@ class BackendType(str, Enum):
 class ExecutionStrategy(str, Enum):
     SEQUENTIAL = "sequential"
     TWO_SUBWAVE_GPU_BATCH = "two_subwave_gpu_batch"
+    ADAPTIVE_SUBWAVE_GPU_BATCH = "adaptive_subwave_gpu_batch"
     DISTRIBUTED_RAY = "distributed_ray"
 
 
@@ -122,16 +118,8 @@ class LifecycleEvent(str, Enum):
     ON_SIM_END = "on_sim_end"
 
 
-# ============================================================================
-# 1. TWO-ASSET SFC ECONOMICS, CDA MICROSTRUCTURE & NEEDS CONTRACTS
-# ============================================================================
-
-
 class TwoAssetEconomyConfig(StrictContract):
-    """
-    Strict Stock-Flow Consistent (SFC) Two-Asset Household Economy parameters
-    (Kaplan, Violante, & Weidner 2014 [VERIFY]; Kaplan, Moll, & Violante 2018 [VERIFY]).
-    """
+    """Strict Stock-Flow Consistent (SFC) Two-Asset Household Economy parameters."""
 
     liquid_return_rate_rb: float = Field(default=0.002, ge=0.0)
     borrowing_wedge_kappa: float = Field(default=0.008, ge=0.0)
@@ -288,11 +276,6 @@ class OrderBookSnapshot(StrictContract):
     asks_top5: List[PriceLevelDepth] = Field(default_factory=list)
 
 
-# ============================================================================
-# 2. COGNITIVE BOTTLENECKS, MEMORY, PROMPTING & STEERING CONTRACTS
-# ============================================================================
-
-
 class DeliberationBottleneckConfig(StrictContract):
     enabled: bool = True
     stress_activation_threshold: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -359,7 +342,7 @@ class ModelRuntimeConfig(StrictContract):
     temperature: float = Field(default=0.50, ge=0.0, le=2.0)
     top_p: float = Field(default=0.95, gt=0.0, le=1.0)
     max_json_retries: int = Field(default=2, ge=1, le=5)
-    max_prompt_tokens: int = Field(default=1024, ge=128)
+    max_prompt_tokens: int = Field(default=1280, ge=128)
     allow_model_fallback: bool = False
     api_base_url: Optional[str] = None
     api_key_env: str = "OPENAI_API_KEY"
@@ -367,8 +350,6 @@ class ModelRuntimeConfig(StrictContract):
 
 
 class CapabilityVerdict(StrictContract):
-    """Audit certificate emitted by `BackendCapabilityGate` at startup."""
-
     backend_type: BackendType
     supports_whitebox_hooks: bool
     resolved_compute_dtype: Literal["bfloat16", "float16", "float32"]
@@ -384,7 +365,7 @@ class TwoStageRepEConfig(StrictContract):
     mode: RepEMode = RepEMode.ENDOGENOUS_PROBE_GATED
     concept_name: str = "perceived_inequity"
     target_layer: int = Field(default=17, ge=0)
-    steering_strength_gamma: float = Field(default=4.50, ge=-10.0, le=10.0)
+    steering_strength_gamma: float = Field(default=12.0, ge=-30.0, le=30.0)
     probe_pooling: Literal["early_appraisal_cot", "mean_cot", "last_cot_token"] = (
         "early_appraisal_cot"
     )
@@ -394,7 +375,7 @@ class TwoStageRepEConfig(StrictContract):
     probe_threshold_theta: float = 0.0
     probe_temperature: float = Field(default=1.0, gt=0.0)
     max_relative_norm_ratio: float = Field(default=0.25, gt=0.0, le=1.0)
-    probe_artifact_path: str = "artifacts/probes/inequity_probe_l17.pt"
+    probe_artifact_path: str = "artifacts/probes/inequity_probe_7b_l17.pt"
     min_contrastive_pairs: int = Field(default=240, ge=20)
     force_attach_zero_gamma: bool = False
 
@@ -412,8 +393,6 @@ class ProbeGateMeasurement(StrictContract):
 
 
 class SteeringTelemetryPacket(StrictContract):
-    """Unified mechanistic audit packet emitted per agent turn by the steering stack."""
-
     active_plugins: List[str] = Field(default_factory=list)
     probe_measurement: Optional[ProbeGateMeasurement] = None
     first_token_kl: Optional[float] = None
@@ -422,18 +401,11 @@ class SteeringTelemetryPacket(StrictContract):
 
 
 class CompiledPromptBundle(StrictContract):
-    """Exact Stage-1/Stage-2 prompt text, SHA-256 fingerprint, and token span map."""
-
     system_prompt: str
     user_prompt: str
     stage2_instruction: str
     prompt_sha256: str
     span_map: Dict[str, Tuple[int, int]] = Field(default_factory=dict)
-
-
-# ============================================================================
-# 3. DECOUPLED AGENT / BRAIN / POLICY / RL TRANSITION CONTRACTS
-# ============================================================================
 
 
 class Stage2ActionPayload(StrictContract):
@@ -472,11 +444,6 @@ class Stage2ActionPayload(StrictContract):
 
 
 class ObservationPacket(StrictContract):
-    """
-    Decoupled per-agent observation feeding both `IBrain` (text/state) and `IPolicy`
-    (dense numeric `obs_vec` enabling RL/MARL composition without core engine edits).
-    """
-
     tick: int
     agent_id: str
     balance_sheet: HouseholdBalanceSheet
@@ -489,8 +456,6 @@ class ObservationPacket(StrictContract):
 
 
 class DeliberationArtifact(StrictContract):
-    """Output of `IBrain.deliberate_batch()` consumed by `IPolicy.select_actions_batch()`."""
-
     agent_id: str
     stage1_cot_text: str = ""
     cot_tokens_generated: int = Field(default=0, ge=0)
@@ -510,8 +475,6 @@ class DeliberationArtifact(StrictContract):
 
 
 class TransitionRecord(StrictContract):
-    """Standard RL/MARL transition tuple emitted at `on_tick_end` to `IPolicy.observe_transitions`."""
-
     agent_id: str
     tick: int
     obs_vec: List[float]
@@ -526,8 +489,6 @@ class TransitionRecord(StrictContract):
 
 
 class AgentTurnRecord(StrictContract):
-    """Immutable audit row written to the telemetry ring buffer on every living agent turn."""
-
     run_id: str
     economy_seed: int
     tick: int
@@ -558,11 +519,6 @@ class AgentTurnRecord(StrictContract):
     prompt_sha256: str = ""
     latency_ms: float
     execution_status: str = "SUBMITTED"
-
-
-# ============================================================================
-# 4. EVALUATION, STATISTICAL PROTOCOL & FACTORIAL DESIGN CONTRACTS
-# ============================================================================
 
 
 class FactorialCellSpec(StrictContract):
@@ -610,14 +566,7 @@ class PerBinTOSTResult(StrictContract):
     statistically_equivalent: bool
 
 
-# ============================================================================
-# 5. SINGLE-SOURCE DECLARATIVE PLUGIN CONFIGURATION (`master_config.yaml`)
-# ============================================================================
-
-
 class PluginSpec(StrictContract):
-    """Generic declarative plugin entry bound to a registry namespace."""
-
     plugin: str = Field(min_length=1)
     enabled: bool = True
     execution_mode: Optional[SteeringExecutionMode] = None
@@ -692,15 +641,13 @@ class EvaluationSectionConfig(StrictContract):
 
 
 class MasterSimulationConfig(StrictContract):
-    """Master Single-Source-of-Truth YAML contract for Neuropolis v3."""
-
     experiment_id: str = "neuropolis-v3-modular-study"
     profile_name: str = "default"
     master_seed: int = 2001
     num_agents: int = Field(default=12, ge=4)
     burn_in_ticks: int = Field(default=3, ge=0)
     active_ticks: int = Field(default=12, ge=1)
-    execution_strategy: ExecutionStrategy = ExecutionStrategy.TWO_SUBWAVE_GPU_BATCH
+    execution_strategy: ExecutionStrategy = ExecutionStrategy.ADAPTIVE_SUBWAVE_GPU_BATCH
     policy_mode: PolicyMode = PolicyMode.LLM_AGENT
     factorial_cell: FactorialCellSpec = Field(
         default_factory=lambda: FactorialCellSpec(
