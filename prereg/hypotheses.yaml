@@ -1,50 +1,74 @@
-preregistration_status: "FROZEN_BEFORE_PHASE_P6"
+preregistration_status: "DRAFT_PENDING_PILOT_GATES_G1_G4"
 results_status: "NOT_EXECUTED"
-unit_of_analysis: "run_seed_pair"
-multiplicity_correction_primary: "Holm-Bonferroni"
-multiplicity_correction_secondary: "Benjamini-Hochberg (q=0.05)"
+architecture_version: "neuropolis-v3"
+unit_of_analysis: "independent_economy_seed_m"
+minimum_confirmatory_seeds_m: 30
+bootstrap_resamples_b: 10000
+multiplicity_correction_primary: "holm_bonferroni"
+multiplicity_correction_secondary: "benjamini_hochberg"
 
-smallest_effect_sizes_of_interest:
-  tier_a_standardized_cohen_d: 0.30
-  tier_b_curve_w1_distance: 0.05
-  tier_c_macro_cohen_d: 0.50
+data_and_seed_partitions:
+  calibration_pilot:
+    seed_range: [1001, 1010]
+    m_seeds: 10
+    regimes: ["NONE", "TFP_SUBSISTENCE_CONTRACTION"]
+  confirmatory_sweep:
+    seed_range: [2001, 2030]
+    m_seeds: 30
+    regimes: ["NONE", "TFP_SUBSISTENCE_CONTRACTION", "ASYMMETRIC_WAGE_SHOCK"]
+  heldout_generalization:
+    seed_range: [3001, 3030]
+    m_seeds: 30
+    regimes: ["CAPITAL_YIELD_COLLAPSE", "CREDIT_WEDGE_CRUNCH"]
+
+a_priori_sesoi_margins:
+  bargaining_acceptance_bin_diff: 0.08     # Oosterbeek et al. (2004) [VERIFY]
+  two_asset_htm_share_diff: 0.05           # Kaplan, Violante, & Weidner (2014) [VERIFY]
+  exogenous_windfall_mpc_bin_diff: 0.06    # Jappelli & Pistaferri (2014) [VERIFY]
   minimum_observations_per_bin: 30
-  minimum_llm_valid_rate: 0.90
+  minimum_llm_json_valid_rate_pilot_g2: 0.98
+  minimum_llm_json_valid_rate_confirmatory: 0.90
 
 hypotheses:
   - id: "H1"
-    name: "Channel Dissociation under 2x2 Cue Conflict"
-    primary_outcome: "Decision shift toward steered state (T_low_S_high - T_low_S_low)"
-    comparator: "KL-matched random placebo (PLACEBO_RANDOM) and shuffled state (SHUFFLED_STATE)"
-    statistical_test: "Paired bootstrap CI (10,000 resamples) and TOST equivalence against SESOI d=0.30"
-    falsified_if: "95% CI of excess shift over placebo includes 0 or lies inside [-0.30, +0.30] SD"
+    name: "Endogenous Probe-Gated RepE + Cognitive Bottlenecks vs. Vanilla LLM"
+    primary_estimand: "Paired cluster difference Delta_W1 = W1(C111) - W1(C000) on bin-wise Bernoulli bargaining acceptance"
+    comparator: "Unconstrained sanitized Vanilla LLM (C000) across M>=30 CRN seeds"
+    statistical_test: "Paired Clustered Bootstrap (B=10000) and paired Student-t (df=M-1, Holm-Bonferroni)"
+    falsified_if: "95% clustered CI of Delta_W1 includes 0 or Delta_W1 >= 0"
 
   - id: "H2"
-    name: "Monotone Dose-Response on Shadow Attention Mass & Decision Shift"
-    primary_outcome: "Shadow eager attention mass on SPAN_DRIVES_AND_FINANCE across alpha in {0, 0.5, 1, 2, 4, 8}"
-    statistical_test: "Spearman rank correlation rho and paired bootstrap slope"
-    falsified_if: "Spearman rho <= 0.0 or max attention shift < +0.10"
+    name: "Direction- and State-Specificity vs. Matched Mechanistic Negative Controls"
+    primary_estimand: "Paired contrasts W1(C111) - W1(CTRL_PLACEBO_VEC), W1(C111) - W1(CTRL_SHUFFLED_LAMBDA), and W1(C111) - W1(CTRL_ADJACENT_CONCEPT)"
+    comparator: "Matched-norm orthogonal placebo, within-tick deranged lambda shuffle, and orthogonalized adjacent-concept direction"
+    statistical_test: "Paired Clustered Bootstrap (B=10000) and paired Student-t (Holm-Bonferroni)"
+    falsified_if: "Any 95% clustered CI includes 0 or any negative control matches or beats C111"
 
   - id: "H3"
-    name: "Human-Protocol Response-Curve Alignment"
-    primary_outcome: "Whole-curve W1/L1 distance on B1 Ultimatum (Oosterbeek et al. 2004 [VERIFY]) and B3 Windfall MPC (Jappelli & Pistaferri 2014 [VERIFY])"
-    comparator: "Information-matched prompt-only delivery (TEXT_ONLY)"
-    statistical_test: "Paired bootstrap difference in W1 distance and TOST against meta-analytic SE"
-    falsified_if: "Paired W1 reduction CI includes 0 or lies inside [-0.05, +0.05]"
+    name: "Bidirectional Dose-Response & Sign-Flip Specificity"
+    primary_estimand: "Directional acceptance/reservation shift under +gamma vs. -gamma (CTRL_SIGN_FLIP) and Spearman rho(gamma, first-token KL)"
+    comparator: "Unsteered gamma=0 (hook attached) and sign-reversed -gamma"
+    statistical_test: "Paired Clustered Bootstrap and Spearman rank correlation"
+    falsified_if: "Behavioral shift fails to invert sign under -gamma, overlaps gamma=0, or Spearman rho <= 0"
 
   - id: "H4"
-    name: "Component Heterogeneity & Non-Additive Interactions"
-    primary_outcome: "Shapley share phi_i and pairwise interaction coefficients beta_ij across F1..F9"
-    statistical_test: "Nested likelihood-ratio / F-test comparing additive vs. interaction mixed-effects model"
-    falsified_if: "Additive model cross-validated error is statistically indistinguishable from interaction model"
+    name: "Per-Bin TOST Statistical Equivalence with Published Human Benchmarks"
+    primary_estimand: "Per-bin cluster mean difference (mu_hat_b - R_human_b) against [-SESOI, +SESOI] across Bargaining, Two-Asset HtM, and Windfall MPC"
+    comparator: "Published human reference curves (Oosterbeek 2004 [VERIFY], KVW 2014 [VERIFY], Jappelli & Pistaferri 2014 [VERIFY])"
+    statistical_test: "Per-Bin Intersection-Union TOST with clustered SE (df=M-1, Holm-Bonferroni) and bin coverage n>=30"
+    falsified_if: "Adjusted p_TOST >= 0.05 or underfilled bin (n < 30)"
 
   - id: "H5"
-    name: "Value of Information in Entropy-Triggered Epistemic Routing"
-    primary_outcome: "Realized CRRA utility gain per query and Mann-Whitney U AUROC for novice vs. specialist discrimination"
-    comparator: "Equal-budget RANDOM_TRIGGER"
-    falsified_if: "Utility gain CI includes 0 or AUROC 95% CI includes 0.65"
+    name: "Component Attribution & Non-Additive Synergy Across 2^3 Factorial Lattice"
+    primary_estimand: "Exact Yates interactions (beta_AB, beta_AC, beta_BC, beta_ABC) and exact Shapley values (phi_A, phi_B, phi_C)"
+    comparator: "Additive main-effects-only model across all 8 cells (C000..C111)"
+    statistical_test: "Nested F-test comparing additive vs. interaction cluster model across M>=30 seeds"
+    falsified_if: "Interaction terms do not significantly improve fit (p >= 0.05)"
 
   - id: "H6"
     name: "Out-of-Sample Regime & Cross-Family Generalization"
-    primary_outcome: "Effect sign and magnitude on held-out regimes (r3 Asset Crash, r4 Credit Crunch) and T2 model families"
-    falsified_if: "Effect sign reverses or falls inside the equivalence margin on held-out regimes or T2 models"
+    primary_estimand: "Paired Delta_W1 on held-out shock regimes (CAPITAL_YIELD_COLLAPSE, CREDIT_WEDGE_CRUNCH) and secondary model family"
+    comparator: "Frozen calibration parameters (l*, tau*, gamma*) evaluated once on S_hold={3001..3030}"
+    statistical_test: "Paired Clustered Bootstrap on held-out seeds"
+    falsified_if: "Effect sign reverses or 95% clustered CI includes 0"
+

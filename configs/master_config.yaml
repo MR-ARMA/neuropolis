@@ -1,0 +1,193 @@
+# ==============================================================================
+# NEUROPOLIS v3.1 — MASTER DECLARATIVE CONFIGURATION (Single Source of Truth)
+# Strictly validated by `MasterSimulationConfig` (`extra='forbid'`).
+# ==============================================================================
+
+experiment_id: "neuropolis-v31-endogenous-repe-cda"
+profile_name: "default"
+master_seed: 2001
+num_agents: 12
+burn_in_ticks: 3
+active_ticks: 12
+execution_strategy: "adaptive_subwave_gpu_batch"
+policy_mode: "LLM_AGENT"
+
+factorial_cell:
+  cell_id: "C111"
+  deliberation_bottleneck: true
+  memory_friction: true
+  endogenous_repe: true
+  repe_mode: "ENDOGENOUS_PROBE_GATED"
+  policy_mode: "LLM_AGENT"
+
+models:
+  backend_type: "WHITE_BOX"
+  plugin: "loader_whitebox"
+  params:
+    model_id: "Qwen/Qwen2.5-7B-Instruct"
+    revision: "main"
+    local_dir: "./models/Qwen--Qwen2.5-7B-Instruct"
+    load_in_4bit: true
+    bnb_4bit_quant_type: "nf4"
+    bnb_4bit_use_double_quant: true
+    compute_dtype: "auto"
+    attn_implementation: "auto"
+    temperature: 0.50
+    top_p: 0.95
+    max_json_retries: 2
+    max_prompt_tokens: 1280
+    allow_model_fallback: false
+
+attention_steering:
+  composition_mode: "sequential_stack"
+  shadow_attention_verification: false
+  plugins:
+    - plugin: "repe"
+      enabled: true
+      execution_mode: "live_steer"
+      params:
+        enabled: true
+        mode: "ENDOGENOUS_PROBE_GATED"
+        concept_name: "perceived_inequity"
+        target_layer: 17
+        steering_strength_gamma: 12.0
+        probe_pooling: "early_appraisal_cot"
+        appraisal_window_tokens: 20
+        include_prefill_last: false
+        gate_activation: "sigmoid_centered"
+        probe_threshold_theta: 0.0
+        probe_temperature: 1.0
+        max_relative_norm_ratio: 0.25
+        probe_artifact_path: "artifacts/probes/inequity_probe_7b_l17.pt"
+        min_contrastive_pairs: 240
+        force_attach_zero_gamma: false
+
+deliberation:
+  plugin: "bounded_deliberation"
+  enabled: true
+  params:
+    enabled: true
+    stress_activation_threshold: 0.0
+    cot_max_tokens_calm: 72
+    cot_min_tokens_stressed: 24
+    stress_decay_steepness: 3.5
+    action_json_max_tokens: 96
+
+memory:
+  plugin: "episodic_friction"
+  storage_backend: "storage_sqlite_wal"
+  params:
+    enabled: true
+    stress_activation_threshold: 0.0
+    top_k_calm: 5
+    top_k_stressed: 2
+    similarity_noise_sigma_max: 0.35
+    recency_salience_weight: 0.30
+    max_retention_ticks: 15
+    max_episodic_capacity: 48
+    max_summary_chars: 110
+    embedding_model_name: "BAAI/bge-small-en-v1.5"
+    embedding_dim: 384
+    use_neural_embeddings: false
+    db_path: ":memory:"
+
+prompting:
+  plugin: "sanitized_isomorphic"
+  enforce_sanitization_firewall: true
+  params:
+    prior_close_consumable: 12.00
+    prior_close_capital: 50.00
+    appraisal_first_cue: true
+
+agents:
+  brain:
+    plugin: "llm_two_stage"
+    enabled: true
+    params: {}
+  policy:
+    plugin: "llm_json_policy"
+    enabled: true
+    params: {}
+
+economics:
+  population_plugin: "stratified_two_asset"
+  population_params: {}
+  market_plugin: "cda_order_book"
+  economy:
+    liquid_return_rate_rb: 0.002
+    borrowing_wedge_kappa: 0.008
+    borrowing_limit_income_multiple: -0.65
+    capital_return_rate_rk: 0.015
+    capital_unit_par_value: 50.0
+    kmv_chi_0: 0.075
+    kmv_chi_1: 0.526
+    kmv_chi_2: 0.736
+    kmv_a_min: 0.50
+    subsistence_min_c: 1.0
+    health_decay_per_missing_unit: 0.18
+    health_recovery_per_surplus_tick: 0.06
+    health_productivity_floor: 0.35
+    worker_obligation_wage_ratio: 0.58
+    htm_paycheck_multiple: 1.0
+    baseline_tfp_a_c: 1.0
+    sales_tax_rate: 0.05
+    initial_firm_sector_cash: 50000.0
+    initial_intermediary_cash: 25000.0
+    initial_treasury_cash: 5000.0
+  cda:
+    tick_size: 0.05
+    min_order_price: 0.50
+    max_order_price: 500.00
+    max_order_quantity: 25.0
+    order_ttl_ticks: 3
+    enable_capital_secondary_book: true
+    prior_close_consumable: 12.00
+    prior_close_capital: 50.00
+  institutions:
+    - plugin: "sales_tax"
+      enabled: true
+      params:
+        rate: 0.05
+  shock:
+    plugin: "ar1_shocks"
+    enabled: true
+    params:
+      shock_type: "TFP_SUBSISTENCE_CONTRACTION"
+      start_tick: 7
+      duration_ticks: 6
+      severity_sigma: 0.35
+      persistence_rho: 0.85
+
+evaluation:
+  telemetry_writer: "telemetry_ringbuffer"
+  telemetry_params:
+    format: "jsonl"
+    buffer_flush_size: 128
+  benchmarks:
+    - plugin: "cda_bargaining_oosterbeek"
+      enabled: true
+      params: {}
+    - plugin: "two_asset_htm_kvw"
+      enabled: true
+      params: {}
+    - plugin: "exogenous_windfall_mpc"
+      enabled: true
+      params: {}
+  stats:
+    num_economy_seeds_m: 30
+    confirmatory_min_seeds_m: 30
+    bootstrap_resamples_b: 10000
+    alpha_level: 0.05
+    min_observations_per_bin: 30
+    multiplicity_correction: "holm_bonferroni"
+    sesoi_ultimatum_bin_diff: 0.08
+    sesoi_whtm_share: 0.05
+    sesoi_mpc_bin_diff: 0.06
+  windfall_enabled: true
+  windfall_amount: 20.0
+  windfall_horizon: 2
+
+extensions:
+  - plugin: "noop"
+    enabled: true
+    params: {}
