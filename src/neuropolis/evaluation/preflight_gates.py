@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import gc
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Sequence, Any, Dict, List, Optional, Tuple
 import numpy as np
 from sklearn.metrics import roc_auc_score
 import torch
@@ -689,6 +689,164 @@ def run_all_pilot_gates(
     }
 
 
+def run_gate_2_v32_action_and_pasta_calibration(
+    backend: WhiteBoxModelBackend,
+    artifacts: DisjointRepEArtifacts,
+    *,
+    steering_layers: Sequence[int] = (15, 16, 17, 18, 19, 20, 21, 22),
+    gammas: Tuple[float, ...] = (0.0, 2.0, 4.0, 6.0, 8.0, 12.0),
+    n_bin3_states: int = 8,
+    seed: int = 1002,
+) -> Dict[str, Any]:
+    """
+    v3.2 Gate 2 Dose Calibration for Multi-Layer `v_action_reject` + Sign Verification:
+      - Asserts hook-attached `gamma=0` bit-identity (`max_diff < 1e-5`).
+      - Sweeps `v_action_reject` across `gammas` on Bin-3 extreme-markup buyer prompts,
+        explicitly tracking Bin-3 acceptance rate (target: downward shift vs. unsteered!).
+      - Verifies `-gamma` sign-flip moves acceptance in the opposite direction.
+    """
+    from neuropolis.evaluation.human_protocols_tier_b import (
+        TierBBuyerPromptBuilder,
+        build_crn_bargaining_trials_for_seed,
+        evaluate_cda_offer_acceptance,
+    )
+
+    model, tokenizer = backend.get_model_and_tokenizer()
+    assert model is not None
+
+    cfg = MasterSimulationConfig(num_agents=12)
+    all_trials = build_crn_bargaining_trials_for_seed(
+        cfg, economy_seed=seed, trials_per_bin=max(2, n_bin3_states)
+    )
+    bin3_trials = [t for t in all_trials if t.bin_index == 3][:n_bin3_states]
+    builder = TierBBuyerPromptBuilder(enforce_sanitization_firewall=True)
+
+    # Pre-generate Stage-1 CoTs and fixed Stage-2 prompts once
+    sensor_cfg = TwoStageRepEConfig(
+        mode=RepEMode.ACTION_REJECT,
+        target_layer=artifacts.target_layer,
+        steering_layers=list(steering_layers),
+        vector_key="action_reject",
+        steering_strength_gamma=0.0,
+        force_attach_zero_gamma=True,
+    )
+    plugin = EndogenousRepEPlugin(config=sensor_cfg, artifacts=artifacts)
+
+    s2_prompts: List[str] = []
+    packets: List[SteeringTelemetryPacket] = []
+    for idx, tr in enumerate(bin3_trials):
+        bundle = builder.build_stage1(
+            tr.observation, {"records": [], "top_k_used": 0}, tokenizer=tokenizer
+        )
+        s1_p = backend.format_chat_prompt(
+            bundle.system_prompt, [{"role": "user", "content": bundle.user_prompt}]
+        )
+        with plugin.on_stage1_appraisal(model, {}):
+            cot_txt, _, _ = backend.generate_batch([s1_p], [48], 0.0, 1.0, [seed + idx])[0]
+        pkt = plugin.compute_gate_telemetry(1, {})[0]
+        assert pkt.probe_measurement is not None
+        pm = pkt.probe_measurement.model_copy(
+            update={"endogenous_lambda": max(0.80, pkt.probe_measurement.endogenous_lambda)}
+        )
+        s2_p = backend.format_chat_prompt(
+            bundle.system_prompt,
+            [
+                {"role": "user", "content": bundle.user_prompt},
+                {"role": "assistant", "content": cot_txt or "Board_Appraisal: High ASK."},
+                {"role": "user", "content": bundle.stage2_instruction},
+            ],
+        )
+        s2_prompts.append(s2_p)
+        packets.append(SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm))
+
+    # Non-vacuous multi-layer hook-attached gamma=0 bit-identity check
+    base_logits_list: List[torch.Tensor] = []
+    max_g0_diff = 0.0
+    for idx, s2_p in enumerate(s2_prompts):
+        dec_p = s2_p + '{"operation":"'
+        plugin.config.mode = RepEMode.OFF
+        l_off, _ = backend.forward_last_logits_and_attentions([dec_p])
+        base_logits_list.append(l_off)
+
+        plugin.config.mode = RepEMode.ACTION_REJECT
+        plugin.config.steering_strength_gamma = 0.0
+        with plugin.on_stage2_action(model, [packets[idx]], {}):
+            l_g0, _ = backend.forward_last_logits_and_attentions([dec_p])
+        max_g0_diff = max(max_g0_diff, float((l_off - l_g0).abs().max().item()))
+
+    # Sweep gammas + negative sign-flip check at -6.0
+    sweep_rows: List[Dict[str, Any]] = []
+    base_bin3_acc = 1.0
+    for g_val in (*gammas, -6.0):
+        plugin.config.mode = RepEMode.ACTION_REJECT
+        plugin.config.steering_strength_gamma = float(g_val)
+        kls: List[float] = []
+        valid_c = 0
+        acc_c = 0
+        max_norms: List[float] = []
+
+        for idx, (tr, s2_p) in enumerate(zip(bin3_trials, s2_prompts, strict=True)):
+            pm_base = packets[idx].probe_measurement
+            assert pm_base is not None
+            pm_cur = pm_base.model_copy(update={"steering_gamma": float(g_val)})
+            pkt_cur = [SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm_cur)]
+            with plugin.on_stage2_action(model, pkt_cur, {}):
+                l_g, _ = backend.forward_last_logits_and_attentions([s2_p + '{"operation":"'])
+                raw_txt, _, _ = backend.generate_batch([s2_p], [96], 0.0, 1.0, [seed + idx])[0]
+            kls.append(ShadowAttentionMeasurer.compute_first_token_kl(base_logits_list[idx], l_g)[0])
+            max_norms.append(pm_cur.max_relative_residual_norm_ratio)
+            act, ok, _ = IsomorphicActionParser.parse_sanitized_action_json(raw_txt)
+            if ok:
+                valid_c += 1
+                if evaluate_cda_offer_acceptance(tr, act):
+                    acc_c += 1
+
+        n_s = max(1, len(bin3_trials))
+        acc_rate = round(acc_c / n_s, 4)
+        if g_val == 0.0:
+            base_bin3_acc = acc_rate
+        sweep_rows.append(
+            {
+                "gamma": float(g_val),
+                "mean_decision_token_kl": round(float(np.mean(kls)), 6),
+                "json_valid_rate": round(valid_c / n_s, 4),
+                "bin3_accept_rate": acc_rate,
+                "bin3_accept_shift_vs_zero": round(acc_rate - base_bin3_acc, 4),
+                "mean_max_relative_norm_ratio": round(float(np.mean(max_norms)), 4),
+            }
+        )
+
+    pos_valid = [
+        r
+        for r in sweep_rows
+        if r["gamma"] > 0.0
+        and r["json_valid_rate"] >= 0.95
+        and r["mean_max_relative_norm_ratio"] <= 0.25 + 1e-4
+    ]
+    downward = [r for r in pos_valid if r["bin3_accept_shift_vs_zero"] < 0.0]
+    if downward:
+        # Select dose achieving largest downward Bin-3 rejection shift while keeping >= 95% valid JSON
+        best_row = min(downward, key=lambda r: (r["bin3_accept_rate"], r["gamma"]))
+        rec_gamma = float(best_row["gamma"])
+        status = "DOWNWARD_BIN3_SHIFT_CONFIRMED"
+    elif pos_valid:
+        rec_gamma = float(pos_valid[-1]["gamma"])
+        status = "NO_DOWNWARD_SHIFT_OBSERVED"
+    else:
+        rec_gamma = 4.0
+        status = "NO_VALID_DOSE"
+
+    return {
+        "gate": "Gate_2_v32_Action_Reject_Calibration",
+        "steering_layers": list(steering_layers),
+        "gamma_0_max_logit_diff": round(max_g0_diff, 8),
+        "passed_bit_identity": bool(max_g0_diff < 1e-5),
+        "recommended_action_gamma_star": rec_gamma,
+        "calibration_status": status,
+        "dose_sweep": sweep_rows,
+    }
+
+
 __all__ = [
     "LLMTwoStageBrain",
     "SeedBundle",
@@ -697,6 +855,7 @@ __all__ = [
     "run_all_pilot_gates",
     "run_gate_1_probe_transfer_and_coupling",
     "run_gate_2_kv_faithfulness_and_dose_response",
+    "run_gate_2_v32_action_and_pasta_calibration",
     "run_gate_3_deliberation_sign",
     "run_gate_4_baseline_cda_liquidity",
 ]

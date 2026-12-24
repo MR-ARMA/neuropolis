@@ -55,10 +55,13 @@ class AgentActionType(str, Enum):
 
 
 class RepEMode(str, Enum):
-    """All preregistered RepE intervention & matched negative-control modes."""
+    """All preregistered RepE intervention, action-steering, outer-RL & control modes."""
 
     OFF = "OFF"
     ENDOGENOUS_PROBE_GATED = "ENDOGENOUS_PROBE_GATED"
+    ACTION_REJECT = "ACTION_REJECT"
+    ACTION_REJECT_ORTH = "ACTION_REJECT_ORTH"
+    OUTER_POLICY_CONTROLLED = "OUTER_POLICY_CONTROLLED"
     PLACEBO_RANDOM_VECTOR = "PLACEBO_RANDOM_VECTOR"
     ADJACENT_CONCEPT = "ADJACENT_CONCEPT"
     SIGN_FLIP = "SIGN_FLIP"
@@ -78,6 +81,7 @@ class PolicyMode(str, Enum):
     ZERO_INTELLIGENCE = "ZERO_INTELLIGENCE"
     CLOSED_FORM_BENCHMARK = "CLOSED_FORM_BENCHMARK"
     HYBRID_LLM_RL = "HYBRID_LLM_RL"
+    SYNTHETIC_KERNEL = "SYNTHETIC_KERNEL"
 
 
 class BackendType(str, Enum):
@@ -327,6 +331,8 @@ class EpisodicMemoryRecord(StrictContract):
     summary_text: str
     salience_score: float = Field(default=1.0, ge=0.0)
     embedding: Optional[List[float]] = None
+    artifact_id: Optional[str] = None
+    parent_artifact_ids: List[str] = Field(default_factory=list)
 
 
 class ModelRuntimeConfig(StrictContract):
@@ -365,6 +371,15 @@ class TwoStageRepEConfig(StrictContract):
     mode: RepEMode = RepEMode.ENDOGENOUS_PROBE_GATED
     concept_name: str = "perceived_inequity"
     target_layer: int = Field(default=17, ge=0)
+    steering_layers: Optional[List[int]] = None
+    vector_key: Literal[
+        "appraisal",
+        "action_reject",
+        "action_reject_orth",
+        "placebo",
+        "adjacent",
+    ] = "appraisal"
+    decision_token_only: bool = True
     steering_strength_gamma: float = Field(default=12.0, ge=-30.0, le=30.0)
     probe_pooling: Literal["early_appraisal_cot", "mean_cot", "last_cot_token"] = (
         "early_appraisal_cot"
@@ -390,6 +405,44 @@ class ProbeGateMeasurement(StrictContract):
     relative_residual_norm_ratio: float = Field(default=0.0, ge=0.0)
     max_relative_residual_norm_ratio: float = Field(default=0.0, ge=0.0)
     repe_mode: RepEMode
+    active_vector_key: str = "appraisal"
+    steering_layers_used: List[int] = Field(default_factory=list)
+
+
+class OuterIntervention(StrictContract):
+    """Closed-loop intervention selected by an outer bandit/RL/Lyapunov controller."""
+
+    gamma: float = Field(default=0.0, ge=-30.0, le=30.0)
+    alpha_pasta: float = Field(default=1.0, gt=0.0, le=1.0)
+    vector_key: Literal[
+        "appraisal",
+        "action_reject",
+        "action_reject_orth",
+        "placebo",
+        "adjacent",
+        "noop",
+    ] = "action_reject"
+    arm_index: int = Field(default=0, ge=0)
+    intervention_cost: float = Field(default=0.0, ge=0.0)
+
+
+class OptimizationStepTelemetry(StrictContract):
+    """Per-step optimization, regret, intervention cost, and Lyapunov drift telemetry."""
+
+    step: int = Field(ge=0)
+    agent_id: str
+    algorithm: str
+    arm_index: int = Field(ge=0)
+    reward: float
+    intervention_cost: float = Field(ge=0.0)
+    constraint_violation: float = Field(default=0.0, ge=0.0)
+    lyapunov_v_before: float = Field(default=0.0, ge=0.0)
+    lyapunov_v_after: float = Field(default=0.0, ge=0.0)
+    lyapunov_drift_delta_v: float = 0.0
+    dual_multiplier_nu: float = Field(default=0.0, ge=0.0)
+    cumulative_regret: float = 0.0
+    artifact_id: Optional[str] = None
+    parent_artifact_ids: List[str] = Field(default_factory=list)
 
 
 class SteeringTelemetryPacket(StrictContract):
@@ -519,6 +572,8 @@ class AgentTurnRecord(StrictContract):
     prompt_sha256: str = ""
     latency_ms: float
     execution_status: str = "SUBMITTED"
+    artifact_id: Optional[str] = None
+    parent_artifact_ids: List[str] = Field(default_factory=list)
 
 
 class FactorialCellSpec(StrictContract):

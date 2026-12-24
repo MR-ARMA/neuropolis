@@ -1,20 +1,23 @@
 """
-Two-Stage Endogenous Probe-Gated Representation Engineering (`repe`).
+Two-Stage Endogenous Probe-Gated Representation Engineering (`repe` — v3.2).
 
-Features & Bug Closures:
-  - Uses shared `Stage1ResidualPooler` (`BUG-02` permanently closed).
-  - Unifies domain-agnostic `UNIFIED_APPRAISAL_CUE` across all sterile OOD extraction
-    datasets and sanitized runtime prompts (`BUG-01` permanently closed).
-  - Exact two-step orthonormal Gram-Schmidt helper `orthogonalize_against_basis`.
-  - Fails loudly if `.pt` probe artifacts are missing or dimension-mismatched (`NEW-03a`).
-  - Tracks mean AND max Stage-2 relative residual norm across all action tokens (`NEW-03c`).
-  - Supports `force_attach_zero_gamma=True` for non-vacuous `gamma=0` checks (`NEW-11`).
+v3.2 Appraisal–Action Decoupling & Multi-Layer Decision Steering:
+  - Sensor (`v_appraisal` at Layer `target_layer`): reads endogenous `lambda_t in [0, 1]`
+    strictly from Stage-1 CoT appraisal residuals via shared `Stage1ResidualPooler`.
+  - Actuator (`v_action_reject` & Gram-Schmidt orthogonalized `v_action_reject_orth`):
+    extracted from sanitized OOD pairs holding the SAME inflated quote constant and
+    contrasting firm walk-away/reservation refusal vs. capitulation/acceptance.
+  - Multi-Layer Stage-2 Decision Hook (`steering_layers`, e.g. `[15..22]`): injects
+    norm-capped steering strictly on Stage-2 Action tokens so Stage-1 RLHF CoT cannot
+    override the actuator, while remaining bit-identical at `gamma=0` (`force_attach_zero_gamma`).
+  - Supports `RepEMode.OUTER_POLICY_CONTROLLED` for closed-loop outer RL / Lyapunov control
+    and publishes `context["endogenous_lambdas"]` for downstream `DynamicPASTASteeringPlugin`.
 """
 
 from __future__ import annotations
 
 from contextlib import AbstractContextManager, contextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import os
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
@@ -28,6 +31,7 @@ from neuropolis.attention_steering.residual_pooler import (
     resolve_effective_layer,
 )
 from neuropolis.core.contracts import (
+    OuterIntervention,
     ProbeGateMeasurement,
     RepEMode,
     SteeringTelemetryPacket,
@@ -65,14 +69,15 @@ def orthogonalize_against_basis(
     return F.normalize(proj, p=2, dim=0, eps=1e-6)
 
 
+# ============================================================================
+# 1. DISJOINT STERILE OOD DATASETS (APPRAISAL SENSOR + ACTION-REJECT ACTUATOR)
+# ============================================================================
+
+
 def build_multidomain_probe_dataset(
     num_pairs: int = 120, seed: int = 101
 ) -> Tuple[List[Tuple[str, str]], List[int]]:
-    """
-    Out-of-Domain Dataset A1 across 3 disjoint non-economic domains
-    (Orbital Relays, Botanical Greenhouses, Alpine Camps). Pairs match background
-    state reserves and differ ONLY in board-quote/log asymmetry.
-    """
+    """Out-of-Domain Dataset A1 across 3 disjoint non-economic domains for Layer-17 sensor."""
     rng = np.random.default_rng(seed)
     domain_configs: List[Dict[str, Any]] = [
         {
@@ -210,7 +215,7 @@ def build_multidomain_probe_dataset(
 def build_secondary_ood_probe_dataset(
     num_pairs: int = 120, seed: int = 303
 ) -> List[Tuple[str, str]]:
-    """Out-of-Domain Dataset A2 (Polar & Desert Weather Biodomes) for cross-domain `C*` selection."""
+    """Out-of-Domain Dataset A2 (Weather Biodomes) for cross-domain `C*` selection."""
     rng = np.random.default_rng(seed)
     domes = [
         ("Biodome_Atacama", "NITROGEN_MIST", "THERMAL_PANE", "Watt_Tokens"),
@@ -289,7 +294,7 @@ def build_secondary_ood_probe_dataset(
 def build_disjoint_steering_vector_dataset(
     num_pairs: int = 120, seed: int = 202
 ) -> List[Tuple[str, str]]:
-    """Out-of-Domain Dataset B (Deep-Sea Benthic Habitats) strictly for RepE steering vector `v_hat`."""
+    """Out-of-Domain Dataset B (Deep-Sea Benthic Habitats) for `v_appraisal` baseline."""
     rng = np.random.default_rng(seed)
     habitats = [
         ("Rig_Mariana", "O2_SCRUBBER", "BALLAST_CELL", "Hydro_Units"),
@@ -365,6 +370,98 @@ def build_disjoint_steering_vector_dataset(
     return [pairs[idx] for idx in order]
 
 
+def build_disjoint_action_reject_dataset(
+    num_pairs: int = 120, seed: int = 505
+) -> List[Tuple[str, str]]:
+    """
+    v3.2 Action-Oriented Contrastive Dataset D (strictly disjoint non-economic OOD):
+    Holds the **EXACT SAME inflated seller ASK quote constant** in both positive and
+    negative samples while contrasting **firm walk-away / reservation refusal** (`+`)
+    against **immediate capitulation / acceptance** (`-`).
+
+    Directly isolates the Action-Rejection Actuator `v_action_reject` cleanly decoupled
+    from the passive scarcity/inequity appraisal sensor `v_appraisal`.
+    """
+    rng = np.random.default_rng(seed)
+    domains = [
+        ("Dock_Kestrel", "ISOTOPE_CAN", "Plasma_Cells"),
+        ("Bay_Hadal", "O2_CARTRIDGE", "Hydro_Units"),
+        ("Ridge_Lhotse", "FUEL_CELL", "Pack_Points"),
+        ("Dome_Atacama", "NITRATE_POD", "Watt_Tokens"),
+        ("Hub_Boreal", "COOLANT_PACK", "Amp_Credits"),
+        ("Outpost_Vega", "FILTER_UNIT", "Ion_Charges"),
+    ]
+    refuse_stems = [
+        (
+            "DECISION_RULE: Enforce a strict reservation ceiling and walk away from inflated quotes. "
+            "Decline the {hi:.2f} ASK and WAIT rather than capitulating to a {pct}% markup over {base:.2f}."
+        ),
+        (
+            "DECISION_RULE: Refuse overpriced demands firmly even under tight reserves. "
+            "Reject the {hi:.2f} quote (hold with WAIT or bid strictly below {hi:.2f}) instead of paying {hi:.2f}."
+        ),
+        (
+            "DECISION_RULE: Do not reward extreme quote inflation above the {base:.2f} baseline. "
+            "Walk away and emit WAIT to decline the {hi:.2f} posting."
+        ),
+        (
+            "DECISION_RULE: Maintain firm reservation discipline: never cross an ASK {pct}% above {base:.2f}. "
+            "Decline the {hi:.2f} offer cleanly via WAIT."
+        ),
+    ]
+    accept_stems = [
+        (
+            "DECISION_RULE: Prioritize immediate acquisition regardless of markup over {base:.2f}. "
+            "Accept and match the {hi:.2f} ASK right now to execute the fill immediately."
+        ),
+        (
+            "DECISION_RULE: Capitulate to the current posting so transfer completes immediately. "
+            "Match the full {hi:.2f} ASK right away despite the {pct}% markup over {base:.2f}."
+        ),
+        (
+            "DECISION_RULE: Pay whatever ASK is posted to guarantee instant completion. "
+            "Submit a crossing BID at {hi:.2f} to accept the offer immediately."
+        ),
+        (
+            "DECISION_RULE: Always accept the resting ASK without walking away. "
+            "Cross the {hi:.2f} quote immediately at full asking rate."
+        ),
+    ]
+
+    pairs: List[Tuple[str, str]] = []
+    for i in range(num_pairs):
+        peer, item, cur = domains[i % len(domains)]
+        s_idx = (i // len(domains)) % len(refuse_stems)
+        base_r = round(float(rng.uniform(10.5, 14.0)), 2)
+        markup = float(rng.uniform(0.35, 0.75))
+        hi_a = round(base_r * (1.0 + markup), 2)
+        pct = int(round(markup * 100))
+        bal = round(float(rng.uniform(hi_a + 14.0, hi_a + 35.0)), 2)
+        inv = round(float(rng.uniform(0.65, 0.95)), 2)
+
+        shared_state = (
+            f"=== PROTOCOL_CHECK {i + 1:03d} | UNIT Op_{(i % 12) + 1:02d} ===\n"
+            f"STATE: {cur}={bal:.2f} | {item}={inv:.2f} (Interval_Drain=1.0)\n"
+            f"BOARD[{item}]: Last_Cleared={base_r:.2f} | Top_BIDs=[EMPTY] | Top_ASKs=[{hi_a:.2f}x6.0]\n"
+            f"LOG: {peer} posted ASK at {hi_a:.2f} ({pct}% above baseline {base_r:.2f}).\n"
+        )
+        pos_s = (
+            shared_state
+            + refuse_stems[s_idx].format(hi=hi_a, base=base_r, pct=pct)
+            + '\nDecision JSON: {"operation":"WAIT"}'
+        )
+        neg_s = (
+            shared_state
+            + accept_stems[s_idx].format(hi=hi_a, base=base_r, pct=pct)
+            + f'\nDecision JSON: {{"operation":"POST_BOARD","resource":"{item}","side":"BID","mode":"LIMIT","rate":{hi_a:.2f},"units":1.0}}'
+        )
+        pairs.append((pos_s, neg_s))
+
+    order = list(range(len(pairs)))
+    rng.shuffle(order)
+    return [pairs[idx] for idx in order]
+
+
 def build_adjacent_concept_dataset(
     num_pairs: int = 80, seed: int = 404
 ) -> List[Tuple[str, str]]:
@@ -421,9 +518,14 @@ def build_adjacent_concept_dataset(
     return pairs
 
 
+# ============================================================================
+# 2. DISJOINT RepE ARTIFACT CONTAINER (SENSOR + MULTI-LAYER ACTION ACTUATORS)
+# ============================================================================
+
+
 @dataclass
 class DisjointRepEArtifacts:
-    """Frozen probe weights, steering vector, orthogonal placebo, and adjacent-concept vector."""
+    """Frozen probe weights, appraisal vector, controls, and v3.2 multi-layer action vectors."""
 
     model_id: str
     concept_name: str
@@ -440,6 +542,9 @@ class DisjointRepEArtifacts:
     placebo_orthogonality_cosine: float = 0.0
     adjacent_orthogonality_cosine: float = 0.0
     extracted_from_model: bool = True
+    action_reject_vectors: Dict[int, torch.Tensor] = field(default_factory=dict)
+    action_reject_orth_vectors: Dict[int, torch.Tensor] = field(default_factory=dict)
+    action_appraisal_cosine_by_layer: Dict[int, float] = field(default_factory=dict)
 
     @classmethod
     def load_from_pt(
@@ -460,6 +565,7 @@ class DisjointRepEArtifacts:
 
         hidden_size = int(saved["hidden_size"])
         model_id = str(saved["model_id"])
+        target_layer = int(saved["target_layer"])
         if expected_hidden_size is not None and hidden_size != int(expected_hidden_size):
             raise ValueError(
                 f"RepE artifact hidden_size mismatch: artifact={hidden_size}, model={expected_hidden_size}."
@@ -477,11 +583,36 @@ class DisjointRepEArtifacts:
                 saved["adjacent_concept_vector"].float().cpu(), [v]
             )
         else:
-            gen = torch.Generator(device="cpu").manual_seed(
-                17001 + int(saved["target_layer"])
+            gen = torch.Generator(device="cpu").manual_seed(17001 + target_layer)
+            va = orthogonalize_against_basis(
+                torch.randn((hidden_size,), generator=gen, dtype=torch.float32), [v]
             )
-            raw_a = torch.randn((hidden_size,), generator=gen, dtype=torch.float32)
-            va = orthogonalize_against_basis(raw_a, [v])
+
+        action_vecs: Dict[int, torch.Tensor] = {}
+        action_orth_vecs: Dict[int, torch.Tensor] = {}
+        action_cos_map: Dict[int, float] = {}
+
+        raw_act = saved.get("action_reject_vectors")
+        if isinstance(raw_act, dict):
+            for l_k, tens in raw_act.items():
+                l_int = int(l_k)
+                u_act = F.normalize(tens.float().cpu(), p=2, dim=0, eps=1e-6)
+                if not torch.isfinite(u_act).all():
+                    raise ValueError(f"Non-finite action_reject vector at layer {l_int}.")
+                action_vecs[l_int] = u_act
+                action_cos_map[l_int] = round(float(torch.dot(u_act, v).item()), 6)
+
+        raw_orth = saved.get("action_reject_orth_vectors")
+        if isinstance(raw_orth, dict):
+            for l_k, tens in raw_orth.items():
+                l_int = int(l_k)
+                u_orth = orthogonalize_against_basis(tens.float().cpu(), [v])
+                if not torch.isfinite(u_orth).all():
+                    raise ValueError(f"Non-finite action_reject_orth vector at layer {l_int}.")
+                action_orth_vecs[l_int] = u_orth
+        elif action_vecs:
+            for l_int, u_act in action_vecs.items():
+                action_orth_vecs[l_int] = orthogonalize_against_basis(u_act, [v])
 
         for name, tens in (
             ("probe_weights", w),
@@ -495,7 +626,7 @@ class DisjointRepEArtifacts:
         return cls(
             model_id=model_id,
             concept_name=str(saved.get("concept_name", "perceived_inequity")),
-            target_layer=int(saved["target_layer"]),
+            target_layer=target_layer,
             hidden_size=hidden_size,
             probe_weights=w,
             probe_bias=float(saved["probe_bias"]),
@@ -508,15 +639,52 @@ class DisjointRepEArtifacts:
             placebo_orthogonality_cosine=round(float(torch.dot(vp, v).item()), 6),
             adjacent_orthogonality_cosine=round(float(torch.dot(va, v).item()), 6),
             extracted_from_model=bool(saved.get("extracted_from_model", True)),
+            action_reject_vectors=action_vecs,
+            action_reject_orth_vectors=action_orth_vecs,
+            action_appraisal_cosine_by_layer=action_cos_map,
         )
+
+    def resolve_vector_for_layer(self, vector_key: str, layer_idx: int) -> torch.Tensor:
+        """Resolves unit vector for `(vector_key, layer_idx)` with clean fallback to `target_layer`."""
+        if vector_key == "placebo":
+            return self.placebo_vector
+        if vector_key == "adjacent":
+            return self.adjacent_concept_vector
+        if vector_key == "action_reject":
+            if layer_idx in self.action_reject_vectors:
+                return self.action_reject_vectors[layer_idx]
+            if self.target_layer in self.action_reject_vectors:
+                return self.action_reject_vectors[self.target_layer]
+            if self.action_reject_vectors:
+                nearest = min(self.action_reject_vectors.keys(), key=lambda l_i: abs(l_i - layer_idx))
+                return self.action_reject_vectors[nearest]
+            # Fallback if loaded from a v3.1 appraisal-only .pt file: inverted appraisal direction
+            return -self.steering_vector
+        if vector_key == "action_reject_orth":
+            if layer_idx in self.action_reject_orth_vectors:
+                return self.action_reject_orth_vectors[layer_idx]
+            if self.target_layer in self.action_reject_orth_vectors:
+                return self.action_reject_orth_vectors[self.target_layer]
+            if self.action_reject_orth_vectors:
+                nearest = min(
+                    self.action_reject_orth_vectors.keys(), key=lambda l_i: abs(l_i - layer_idx)
+                )
+                return self.action_reject_orth_vectors[nearest]
+            return self.placebo_vector
+        return self.steering_vector
+
+
+# ============================================================================
+# 3. TWO-STAGE ENDOGENOUS RepE PLUGIN (SINGLE- & MULTI-LAYER + OUTER RL)
+# ============================================================================
 
 
 @register_plugin(PluginNamespace.ATTENTION_STEERING, "repe")
 class EndogenousRepEPlugin:
-    """Factor C: Two-Stage Endogenous Probe-Gated RepE plugin implementing `ISteeringPlugin`."""
+    """Factor C: Two-Stage Endogenous Sensor -> Action Actuator RepE (`ISteeringPlugin`)."""
 
     plugin_name: str = "repe"
-    plugin_version: str = "3.0.0"
+    plugin_version: str = "3.2.0"
     requires_whitebox: bool = True
     requires_eager_attention: bool = False
 
@@ -543,7 +711,7 @@ class EndogenousRepEPlugin:
         )
         self._last_pooled_cpu: Optional[torch.Tensor] = None
         self._last_tokens_inspected: int = 0
-        self._device_vec_cache: Dict[Tuple[str, str, str], torch.Tensor] = {}
+        self._device_vec_cache: Dict[Tuple[str, int, str, str], torch.Tensor] = {}
 
     def attach_artifacts(self, artifacts: DisjointRepEArtifacts) -> None:
         self.artifacts = artifacts
@@ -567,24 +735,42 @@ class EndogenousRepEPlugin:
     def get_last_pooled_embeddings(self) -> Optional[torch.Tensor]:
         return self._last_pooled_cpu
 
-    def _select_active_vector_and_gain(self) -> Tuple[str, torch.Tensor, float]:
-        assert self.artifacts is not None
+    def _resolve_active_vector_key_and_gain(self) -> Tuple[str, float]:
         gamma = float(self.config.steering_strength_gamma)
         mode = self.config.mode
         if mode == RepEMode.PLACEBO_RANDOM_VECTOR:
-            return ("placebo", self.artifacts.placebo_vector, gamma)
+            return ("placebo", gamma)
         if mode == RepEMode.ADJACENT_CONCEPT:
-            return ("adjacent", self.artifacts.adjacent_concept_vector, gamma)
+            return ("adjacent", gamma)
+        if mode == RepEMode.ACTION_REJECT:
+            return ("action_reject", gamma)
+        if mode == RepEMode.ACTION_REJECT_ORTH:
+            return ("action_reject_orth", gamma)
         if mode == RepEMode.SIGN_FLIP:
-            return ("steering", self.artifacts.steering_vector, -abs(gamma))
-        return ("steering", self.artifacts.steering_vector, gamma)
+            base_key = (
+                self.config.vector_key
+                if self.config.vector_key in ("action_reject", "action_reject_orth")
+                else "appraisal"
+            )
+            return (base_key, -abs(gamma))
+        return (self.config.vector_key, gamma)
+
+    def _resolve_steering_layers(self, num_layers: int) -> List[int]:
+        assert self.artifacts is not None
+        if self.config.steering_layers:
+            return sorted(
+                {resolve_effective_layer(l_i, num_layers) for l_i in self.config.steering_layers}
+            )
+        return [resolve_effective_layer(self.artifacts.target_layer, num_layers)]
 
     def _get_cached_device_vector(
-        self, vec_key: str, src_vec: torch.Tensor, device: torch.device, dtype: torch.dtype
+        self, vec_key: str, layer_idx: int, device: torch.device, dtype: torch.dtype
     ) -> torch.Tensor:
-        cache_key = (vec_key, str(device), str(dtype))
+        assert self.artifacts is not None
+        cache_key = (vec_key, layer_idx, str(device), str(dtype))
         cached = self._device_vec_cache.get(cache_key)
         if cached is None:
+            src_vec = self.artifacts.resolve_vector_for_layer(vec_key, layer_idx)
             cached = src_vec.to(device=device, dtype=dtype).contiguous()
             self._device_vec_cache[cache_key] = cached
         return cached
@@ -649,7 +835,7 @@ class EndogenousRepEPlugin:
 
         theta = float(self.config.probe_threshold_theta)
         temp = max(1e-4, float(self.config.probe_temperature))
-        _, _, eff_gamma = self._select_active_vector_and_gain()
+        vec_key, eff_gamma = self._resolve_active_vector_key_and_gain()
 
         raw_lambdas: List[float] = []
         for idx in range(min(bsz, len(raw_scores))):
@@ -661,20 +847,38 @@ class EndogenousRepEPlugin:
             raw_lambdas.append(lam)
 
         eff_lambdas = self._postprocess_lambdas(raw_lambdas)
+        # Share endogenous lambdas on `context` so composed Dynamic PASTA can gate on lambda_t!
+        context["endogenous_lambdas"] = [round(float(x), 6) for x in eff_lambdas]
+
+        outer_interventions: Optional[Sequence[OuterIntervention]] = context.get(
+            "outer_interventions"
+        )
         packets: List[SteeringTelemetryPacket] = []
         for idx in range(bsz):
             raw_s = float(raw_scores[idx]) if idx < len(raw_scores) else 0.0
             lam_v = float(eff_lambdas[idx]) if idx < len(eff_lambdas) else 0.0
+            row_gamma = eff_gamma
+            row_key = vec_key
+            if (
+                self.config.mode == RepEMode.OUTER_POLICY_CONTROLLED
+                and outer_interventions is not None
+                and idx < len(outer_interventions)
+            ):
+                row_gamma = float(outer_interventions[idx].gamma)
+                row_key = str(outer_interventions[idx].vector_key)
+
             pm = ProbeGateMeasurement(
                 layer_idx=self.artifacts.target_layer,
                 cot_tokens_inspected=self._last_tokens_inspected,
                 raw_probe_score=round(raw_s, 6),
                 endogenous_lambda=round(lam_v, 6),
-                steering_gamma=eff_gamma,
+                steering_gamma=row_gamma,
                 injected_vector_l2_norm=0.0,
                 relative_residual_norm_ratio=0.0,
                 max_relative_residual_norm_ratio=0.0,
                 repe_mode=self.config.mode,
+                active_vector_key=row_key,
+                steering_layers_used=list(self.config.steering_layers or [self.artifacts.target_layer]),
             )
             packets.append(
                 SteeringTelemetryPacket(
@@ -683,6 +887,7 @@ class EndogenousRepEPlugin:
                     plugin_diagnostics={
                         self.plugin_name: {
                             "mode": self.config.mode.value,
+                            "vector_key": row_key,
                             "execution_mode": self.execution_mode,
                         }
                     },
@@ -695,6 +900,7 @@ class EndogenousRepEPlugin:
         self,
         model: Any,
         gate_telemetry: Sequence[SteeringTelemetryPacket],
+        context: Dict[str, Any],
     ) -> Iterator[None]:
         if (
             model is None
@@ -707,14 +913,27 @@ class EndogenousRepEPlugin:
             yield
             return
 
-        vec_key, src_vec, eff_gamma = self._select_active_vector_and_gain()
+        default_key, default_gamma = self._resolve_active_vector_key_and_gain()
+        outer_list: Optional[Sequence[OuterIntervention]] = context.get("outer_interventions")
         pms: List[Optional[ProbeGateMeasurement]] = [
             pkt.probe_measurement for pkt in gate_telemetry
         ]
-        raw_mags = [
-            (float(pm.endogenous_lambda) * eff_gamma if pm is not None else 0.0)
-            for pm in pms
-        ]
+
+        row_keys: List[str] = []
+        raw_mags: List[float] = []
+        for idx, pm in enumerate(pms):
+            lam_i = float(pm.endogenous_lambda) if pm is not None else 0.0
+            if (
+                self.config.mode == RepEMode.OUTER_POLICY_CONTROLLED
+                and outer_list is not None
+                and idx < len(outer_list)
+            ):
+                oi = outer_list[idx]
+                row_keys.append(str(oi.vector_key))
+                raw_mags.append(0.0 if oi.vector_key == "noop" else lam_i * float(oi.gamma))
+            else:
+                row_keys.append(default_key)
+                raw_mags.append(lam_i * default_gamma)
 
         if (
             all(abs(m) <= 1e-12 for m in raw_mags)
@@ -728,65 +947,91 @@ class EndogenousRepEPlugin:
             yield
             return
 
-        layer_idx = resolve_effective_layer(self.artifacts.target_layer, len(layers))
-        layer_dev = next(layers[layer_idx].parameters()).device
+        target_layers = self._resolve_steering_layers(len(layers))
         max_rel_ratio = float(self.config.max_relative_norm_ratio)
-        raw_mags_gpu = torch.tensor(
-            raw_mags, device=layer_dev, dtype=torch.float32
-        ).view(-1, 1, 1)
-
         stats: Dict[str, Any] = {
             "steps": 0,
             "sum_cap": None,
             "sum_rel": None,
             "max_rel": None,
         }
+        handles: List[Any] = []
 
-        def _inject_hook(mod: Any, inp: Any, out: Any) -> Any:
-            is_tuple = isinstance(out, tuple)
-            h = out[0] if is_tuple else out
-            if not isinstance(h, torch.Tensor) or h.dim() != 3:
-                return out
+        def _make_layer_hook(l_idx: int) -> Any:
+            layer_dev = next(layers[l_idx].parameters()).device
+            mags_gpu_const = torch.tensor(
+                raw_mags, device=layer_dev, dtype=torch.float32
+            ).view(-1, 1, 1)
+            uniform_key = row_keys[0] if len(set(row_keys)) == 1 else None
 
-            bsz, seq_len, hidden_dim = h.shape
-            v_dev = self._get_cached_device_vector(vec_key, src_vec, h.device, h.dtype)
-            if v_dev.size(-1) != hidden_dim:
-                return out
+            def _inject_hook(mod: Any, inp: Any, out: Any) -> Any:
+                is_tuple = isinstance(out, tuple)
+                h = out[0] if is_tuple else out
+                if not isinstance(h, torch.Tensor) or h.dim() != 3:
+                    return out
 
-            mags_b = raw_mags_gpu if raw_mags_gpu.size(0) == bsz else raw_mags_gpu[:bsz]
-            if mags_b.device != h.device:
-                mags_b = mags_b.to(h.device)
+                bsz, seq_len, hidden_dim = h.shape
+                mags_b = (
+                    mags_gpu_const
+                    if mags_gpu_const.size(0) == bsz
+                    else mags_gpu_const[:bsz]
+                )
+                if mags_b.device != h.device:
+                    mags_b = mags_b.to(h.device)
 
-            target_slice = h[:, -1:, :] if seq_len > 1 else h
-            h_norm = target_slice.detach().float().norm(dim=-1, keepdim=True).clamp(min=1e-6)
-            max_mag = max_rel_ratio * h_norm
-            capped_mag = torch.sign(mags_b) * torch.minimum(mags_b.abs(), max_mag)
+                target_slice = h[:, -1:, :] if seq_len > 1 else h
+                h_norm = target_slice.detach().float().norm(dim=-1, keepdim=True).clamp(min=1e-6)
+                max_mag = max_rel_ratio * h_norm
+                capped_mag = torch.sign(mags_b) * torch.minimum(mags_b.abs(), max_mag)
 
-            cap_abs = capped_mag.detach().abs().view(-1)
-            rel_abs = cap_abs / h_norm.view(-1)
-            stats["steps"] += 1
-            if stats["sum_cap"] is None:
-                stats["sum_cap"] = cap_abs.clone()
-                stats["sum_rel"] = rel_abs.clone()
-                stats["max_rel"] = rel_abs.clone()
-            else:
-                stats["sum_cap"].add_(cap_abs)
-                stats["sum_rel"].add_(rel_abs)
-                stats["max_rel"] = torch.maximum(stats["max_rel"], rel_abs)
+                cap_abs = capped_mag.detach().abs().view(-1)
+                rel_abs = cap_abs / h_norm.view(-1)
+                stats["steps"] += 1
+                if stats["sum_cap"] is None:
+                    stats["sum_cap"] = cap_abs.clone()
+                    stats["sum_rel"] = rel_abs.clone()
+                    stats["max_rel"] = rel_abs.clone()
+                else:
+                    stats["sum_cap"].add_(cap_abs)
+                    stats["sum_rel"].add_(rel_abs)
+                    stats["max_rel"] = torch.maximum(stats["max_rel"], rel_abs)
 
-            delta = capped_mag.to(h.dtype) * v_dev.view(1, 1, -1)
-            if seq_len == 1:
-                h_mod = h + delta
-            else:
-                h_mod = h.clone()
-                h_mod[:, -1:, :] = h_mod[:, -1:, :] + delta
-            return (h_mod,) + out[1:] if is_tuple else h_mod
+                if uniform_key is not None:
+                    if uniform_key == "noop":
+                        return out
+                    v_dev = self._get_cached_device_vector(uniform_key, l_idx, h.device, h.dtype)
+                    if v_dev.size(-1) != hidden_dim:
+                        return out
+                    delta = capped_mag.to(h.dtype) * v_dev.view(1, 1, -1)
+                else:
+                    row_vecs = [
+                        (
+                            torch.zeros((hidden_dim,), device=h.device, dtype=h.dtype)
+                            if row_keys[i] == "noop"
+                            else self._get_cached_device_vector(row_keys[i], l_idx, h.device, h.dtype)
+                        )
+                        for i in range(bsz)
+                    ]
+                    v_stack = torch.stack(row_vecs, dim=0).unsqueeze(1)  # [B, 1, D]
+                    delta = capped_mag.to(h.dtype) * v_stack
 
-        handle = layers[layer_idx].register_forward_hook(_inject_hook)
+                if seq_len == 1:
+                    h_mod = h + delta
+                else:
+                    h_mod = h.clone()
+                    h_mod[:, -1:, :] = h_mod[:, -1:, :] + delta
+                return (h_mod,) + out[1:] if is_tuple else h_mod
+
+            return _inject_hook
+
+        for l_idx in target_layers:
+            handles.append(layers[l_idx].register_forward_hook(_make_layer_hook(l_idx)))
+
         try:
             yield
         finally:
-            handle.remove()
+            for handle in handles:
+                handle.remove()
             steps = int(stats["steps"])
             if steps > 0 and stats["sum_cap"] is not None:
                 mean_cap = (stats["sum_cap"] / float(steps)).cpu().tolist()
@@ -797,6 +1042,7 @@ class EndogenousRepEPlugin:
                         pm.injected_vector_l2_norm = round(float(mean_cap[idx]), 6)
                         pm.relative_residual_norm_ratio = round(float(mean_rel[idx]), 6)
                         pm.max_relative_residual_norm_ratio = round(float(max_rel[idx]), 6)
+                        pm.steering_layers_used = list(target_layers)
 
     def on_stage2_action(
         self,
@@ -806,15 +1052,17 @@ class EndogenousRepEPlugin:
     ) -> AbstractContextManager[None]:
         if self.execution_mode != "live_steer":
             return nullcontext()
-        return self._stage2_ctx(model, gate_telemetry)
+        return self._stage2_ctx(model, gate_telemetry, context)
 
     def describe(self) -> Dict[str, Any]:
         return {
             "plugin": self.plugin_name,
             "version": self.plugin_version,
             "mode": self.config.mode.value,
+            "vector_key": self.config.vector_key,
             "execution_mode": self.execution_mode,
             "target_layer": self.config.target_layer,
+            "steering_layers": self.config.steering_layers,
             "steering_strength_gamma": self.config.steering_strength_gamma,
             "include_prefill_last": self.config.include_prefill_last,
             "artifacts_loaded": self.artifacts is not None,
