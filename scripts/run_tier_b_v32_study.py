@@ -337,7 +337,7 @@ def _run_llm_v32_seed(
             )
         finally:
             if chosen_outer:
-                steering.on_stage2_action = orig_s2  # type: ignore[method-assign, assignment]
+                steering.on_stage2_action = orig_s2  # type: ignore[method-assign]
 
         sub_acts = llm_pol.select_actions_batch(sub_obs, arts, seed_bundle.policy)
         for local_i, (tr_item, art, act) in enumerate(
