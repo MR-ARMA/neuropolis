@@ -325,7 +325,7 @@ def _run_llm_v32_seed(
                 c_mod["outer_interventions"] = _oi[: len(gt)]
                 return _orig(m, gt, c_mod)
 
-            steering.on_stage2_action = _wrapped_s2  # type: ignore[method-assign]
+            steering.on_stage2_action = _wrapped_s2  # type: ignore[method-assign, assignment]
 
         try:
             arts = brain.deliberate_batch(
@@ -337,7 +337,7 @@ def _run_llm_v32_seed(
             )
         finally:
             if chosen_outer:
-                steering.on_stage2_action = orig_s2  # type: ignore[method-assign]
+                steering.on_stage2_action = orig_s2  # type: ignore[method-assign, assignment]
 
         sub_acts = llm_pol.select_actions_batch(sub_obs, arts, seed_bundle.policy)
         for local_i, (tr_item, art, act) in enumerate(

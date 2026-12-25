@@ -14,7 +14,7 @@ import csv
 import json
 from pathlib import Path
 import time
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import yaml
 
