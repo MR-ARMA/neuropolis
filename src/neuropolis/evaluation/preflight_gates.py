@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import gc
 import math
-from typing import Sequence, Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from sklearn.metrics import roc_auc_score
 import torch

@@ -16,9 +16,10 @@ import uuid
 import numpy as np
 
 from neuropolis.core.contracts import EpisodicMemoryRecord, MemoryFrictionConfig
-from neuropolis.core.protocols import IMemoryStorage
+from neuropolis.core.protocols import IMemorySelectorPolicy, IMemoryStorage
 from neuropolis.core.registry import PluginNamespace, register_plugin
 from neuropolis.memory.embedders import DeterministicHashEmbedder
+from neuropolis.memory.selector_policy import RecencySalienceMemorySelector
 from neuropolis.memory.storage_sqlite_wal import SQLiteWALMemoryStorage
 
 
@@ -106,6 +107,8 @@ class EpisodicMemoryFrictionPlugin:
         config: Optional[MemoryFrictionConfig] = None,
         *,
         storage: Optional[IMemoryStorage] = None,
+        selector_policy: Optional[IMemorySelectorPolicy] = None,
+        token_budget_chars: int = 800,
         **params: Any,
     ) -> None:
         self.config: MemoryFrictionConfig = (
@@ -124,6 +127,12 @@ class EpisodicMemoryFrictionPlugin:
                 embedding_dim=self.config.embedding_dim,
             )
         )
+        self.selector_policy: IMemorySelectorPolicy = (
+            selector_policy
+            if selector_policy is not None
+            else RecencySalienceMemorySelector()
+        )
+        self.token_budget_chars: int = max(64, int(token_budget_chars))
         self._mem_cache: Dict[str, List[Tuple[EpisodicMemoryRecord, np.ndarray]]] = {}
 
     def get_scoped_handle(self, owner_id: str) -> ScopedMemoryHandle:
@@ -174,17 +183,23 @@ class EpisodicMemoryFrictionPlugin:
         event_type: str,
         summary_text: str,
         salience_score: float = 1.0,
+        *,
+        artifact_id: Optional[str] = None,
+        parent_artifact_ids: Optional[List[str]] = None,
     ) -> EpisodicMemoryRecord:
         safe_summary = summary_text.strip()[: int(self.config.max_summary_chars)]
         emb = self.embedder.embed(safe_summary)
+        mem_id = f"ep_{tick:04d}_{uuid.uuid4().hex[:8]}"
         record = EpisodicMemoryRecord(
-            mem_id=f"ep_{tick:04d}_{uuid.uuid4().hex[:8]}",
+            mem_id=mem_id,
             agent_id=owner_id,
             tick=int(tick),
             event_type=event_type,  # type: ignore[arg-type]
             summary_text=safe_summary,
             salience_score=max(0.05, float(salience_score)),
             embedding=None,
+            artifact_id=artifact_id or mem_id,
+            parent_artifact_ids=list(parent_artifact_ids or []),
         )
 
         cap = int(self.config.max_episodic_capacity)
@@ -248,12 +263,17 @@ class EpisodicMemoryFrictionPlugin:
         if self.config.enabled and eff_sigma > 1e-8:
             scores = scores + rng.normal(0.0, eff_sigma, size=scores.shape)
 
-        top_indices = np.argsort(scores)[::-1][:eff_k]
-        selected = [entries[int(i)][0] for i in top_indices]
+        selected, weights_mu = self.selector_policy.select_memories(
+            [r for r, _ in entries],
+            [float(s) for s in scores.tolist()],
+            top_k=eff_k,
+            token_budget_chars=self.token_budget_chars,
+        )
 
         return {
             "agent_id": owner_id,
             "records": selected,
+            "selection_weights_mu": weights_mu,
             "top_k_used": eff_k,
             "noise_sigma_used": eff_sigma,
             "friction_enabled": self.config.enabled,
