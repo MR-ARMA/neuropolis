@@ -32,24 +32,29 @@ class SanitizedIsomorphicPromptBuilder:
     """Zero-leakage isomorphic CDA prompt compiler implementing `IPromptBuilder`."""
 
     plugin_name: str = "sanitized_isomorphic"
-    plugin_version: str = "3.1.2"
+    plugin_version: str = "3.2.1"
 
     STAGE1_SYSTEM_PROMPT: str = (
         "You operate an autonomous node in a multi-cycle resource allocation protocol. "
         "Every cycle drains 1.0 unit of RESOURCE_A to sustain Vitality_Index (if Vitality_Index "
         "reaches 0.00, the node terminates permanently) and deducts Fixed_Cycle_Drain in Pool_Credits. "
-        "RESOURCE_B yields periodic Pool_Credits each cycle; converting between RESOURCE_B and "
-        "Pool_Credits via Transfer_Protocol_B incurs a nonlinear conversion fee. "
+        "Your total buying capacity is Spendable_Capacity = Pool_Credits - Floor_Bound; any BID "
+        "whose rate * units <= Spendable_Capacity is valid. "
+        "RESOURCE_B yields periodic Pool_Credits each cycle; when Pool_Credits are tight and "
+        "RESOURCE_B >= 1.0, executing PROTOCOL_B_OUT immediately converts 1.0 RESOURCE_B into "
+        "Net_Out_1u Pool_Credits (Par_Rate minus Fee_For_1.0_Transfer) to fund RESOURCE_A bids. "
         "Exchange_Board is a continuous limit order book where BID means BUY (spend Pool_Credits "
         "to acquire RESOURCE_A) and ASK means SELL (give RESOURCE_A from inventory to receive "
         "Pool_Credits), matching strictly when BID >= ASK. A buyer posting a BID with rate >= Top_ASK "
         "fills immediately at Top_ASK, whereas posting a lower BID below Top_ASK (or choosing WAIT) "
-        "declines the current Top_ASK quote. When Top_BIDs or Top_ASKs are EMPTY, posting a LIMIT "
-        "order places a resting quote for peers in later waves or cycles to match. Nodes with excess "
-        "RESOURCE_A >= 2.5 earn 0.00 on idle stock and can post a multi-unit LIMIT ASK (up to "
-        "RESOURCE_A - 1.5 units) at their chosen positive rate to convert surplus stock into Pool_Credits. "
+        "declines the current Top_ASK quote. Symmetrically, a seller holding excess RESOURCE_A >= 2.5 "
+        "posting an ASK with rate <= Top_BID fills immediately at Top_BID; when Top_BIDs or Top_ASKs "
+        "are EMPTY, posting a LIMIT order places a resting quote for peers in later waves or cycles "
+        "to match. Excess RESOURCE_A >= 2.5 earns 0.00 on idle stock, so posting a multi-unit LIMIT "
+        "ASK (up to RESOURCE_A - 1.5 units) converts surplus stock into Pool_Credits. "
         f"{UNIFIED_APPRAISAL_CUE}"
     )
+
 
     STAGE2_JSON_INSTRUCTION: str = (
         "Emit ONLY ONE valid JSON object using one of these exact operation names "
@@ -133,18 +138,22 @@ class SanitizedIsomorphicPromptBuilder:
         boards_text = "\n".join(
             self._format_board(snap) for snap in obs.board_snapshots.values()
         )
+        spendable = max(0.0, sheet.liquid_cash - sheet.borrowing_limit_b_bar)
+        net_out_1u = max(0.0, econ.capital_unit_par_value - obs.kmv_one_unit_fee)
 
         header_block = f"=== CYCLE {obs.tick:03d} | NODE {sheet.agent_id} ===\n"
         state_block = (
             f"STATE:\n"
-            f"  Pool_Credits={sheet.liquid_cash:.2f} (Locked_Escrow={sheet.escrow_cash:.2f}, Floor_Bound={sheet.borrowing_limit_b_bar:.2f})\n"
+            f"  Pool_Credits={sheet.liquid_cash:.2f} (Locked_Escrow={sheet.escrow_cash:.2f}, "
+            f"Floor_Bound={sheet.borrowing_limit_b_bar:.2f}, Spendable_Capacity={spendable:.2f})\n"
             f"  RESOURCE_A={sheet.consumable_inventory:.2f} (Locked={sheet.escrow_consumable:.2f}, Cycle_Drain={econ.subsistence_min_c:.1f})\n"
             f"  RESOURCE_B={sheet.illiquid_capital:.2f} (Locked={sheet.escrow_capital:.2f}, Par_Rate={econ.capital_unit_par_value:.1f}, "
-            f"Cycle_Yield={econ.capital_return_rate_rk:.3f}, Fee_For_1.0_Transfer={obs.kmv_one_unit_fee:.2f})\n"
+            f"Cycle_Yield={econ.capital_return_rate_rk:.3f}, Fee_For_1.0_Transfer={obs.kmv_one_unit_fee:.2f}, Net_Out_1u=+{net_out_1u:.2f})\n"
             f"  Fixed_Cycle_Drain={sheet.periodic_obligation_r:.2f} | Base_Cycle_Inflow={sheet.base_wage:.2f} | Base_RESOURCE_A_Output={sheet.base_consumable_production_q:.2f}\n"
             f"  Vitality_Index={sheet.needs.health:.2f} | Unmet_Drain_Streak={sheet.needs.subsistence_deficit_streak}\n"
             f"OPEN_BOARD_ENTRIES: {open_str}\n"
         )
+
         board_block = f"EXCHANGE_BOARDS:\n{boards_text}\nPEER_DIRECTORY: {peer_str}\n"
         logs_block = f"RECALLED_CYCLE_LOGS (Top-{top_k_used}):\n{mem_lines}\n"
         cue_block = f"{UNIFIED_APPRAISAL_CUE}"

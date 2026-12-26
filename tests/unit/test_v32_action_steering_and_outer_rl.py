@@ -1,36 +1,49 @@
 """
-Comprehensive Unit & Sensitivity Tests for Neuropolis v3.2 (Goal A + Goal B):
-  1. Action-rejection dataset sanitization + Gram-Schmidt orthogonality `|cos(v_act_orth, v_app)| < 1e-5`.
-  2. Multi-layer Stage-2 decision hook bit-identity at `gamma=0` (`force_attach_zero_gamma=True`)
-     + directional shift at `+gamma` vs `-gamma` + `OUTER_POLICY_CONTROLLED` per-agent vector switching.
-  3. Endogenous-lambda-gated `DynamicPASTASteeringPlugin` (`gate_source="endogenous_lambda"`)
-     composed cleanly with `EndogenousRepEPlugin` inside `CompositeSteeringPipeline`.
-  4. `RecencySalienceMemorySelector` strict token-budget compliance + causal trace IDs.
-  5. `SyntheticResponseKernel` determinism + `MARLProtocolEnv` Lyapunov potential `V(x_t) >= 0`.
-  6. `outer_rl` suite (`UCB1`, `LinUCB/OFUL`, `SW-UCB`, `Exp3`, `PrimalDualLyapunovController`):
-     sublinear regret (`late_regret_rate < early_regret_rate`) and strict Lyapunov decrease.
+Comprehensive Unit & Sensitivity Tests for Neuropolis v3.2.1 (Goal A + Goal B + Tier-C):
+  1. Matched-prefix action-rejection dataset sanitization + Gram-Schmidt orthogonality.
+  2. Multi-layer Stage-2 decision hook bit-identity at `gamma=0`, `max_steered_decode_steps`
+     cutoff protecting JSON tail tokens, `sqrt` layer normalization, and `OUTER_POLICY_CONTROLLED`.
+  3. Endogenous-lambda-gated `DynamicPASTASteeringPlugin`: `SPAN_PASTA_SCOPE` JSON protection,
+     telemetry fallback when `context["endogenous_lambdas"]` is omitted, and fp16-safe masks.
+  4. `LLMTwoStageBrain` Stage-2 span alignment, `endogenous_lambdas` forwarding, and
+     endogenous `outer_interventions_fn` execution without monkey-patching.
+  5. `apply_factorial_cell` v3.2-to-v3.1 leakage guard, Tier-C prompt transparency
+     (`Spendable_Capacity`, `Net_Out_1u`), and Windfall stress refresh.
+  6. `RecencySalienceMemorySelector`, `SyntheticResponseKernel`, `MARLProtocolEnv`, and
+     all 6 `outer_rl` controllers (sublinear regret & Lyapunov decrease).
 """
 
 from __future__ import annotations
 
+from typing import Dict, List, Sequence
 import numpy as np
 import pytest
 import torch
 import torch.nn.functional as F
 from transformers import Qwen2Config, Qwen2ForCausalLM
 
+from neuropolis.agents.brains.llm_two_stage import (
+    LLMTwoStageBrain,
+    _align_stage2_span_maps,
+)
+from neuropolis.agents.state import ObservationBuilder
 from neuropolis.attention_steering.composite import CompositeSteeringPipeline
 from neuropolis.attention_steering.pasta_dynamic import DynamicPASTASteeringPlugin
 from neuropolis.attention_steering.repe import (
+    ACTION_DECISION_PREFIX,
     DisjointRepEArtifacts,
     EndogenousRepEPlugin,
     build_disjoint_action_reject_dataset,
     orthogonalize_against_basis,
 )
 from neuropolis.attention_steering.shadow_measure import ShadowAttentionMeasurer
+from neuropolis.core.container import apply_factorial_cell, load_master_config
 from neuropolis.core.contracts import (
     EpisodicMemoryRecord,
+    FactorialCellSpec,
+    MasterSimulationConfig,
     MemoryFrictionConfig,
+    ModelRuntimeConfig,
     OuterIntervention,
     PolicyMode,
     ProbeGateMeasurement,
@@ -38,11 +51,14 @@ from neuropolis.core.contracts import (
     SteeringTelemetryPacket,
     TwoStageRepEConfig,
 )
+from neuropolis.core.engine import build_simulation_engine
 from neuropolis.core.protocols import IMemorySelectorPolicy, IOuterRLController
 from neuropolis.environment.marl_env import MARLProtocolEnv
 from neuropolis.environment.synthetic_kernel import SyntheticResponseKernel
+from neuropolis.evaluation.windfall_mpc import ExogenousWindfallMPCProbe
 from neuropolis.memory.episodic_friction import EpisodicMemoryFrictionPlugin
 from neuropolis.memory.selector_policy import RecencySalienceMemorySelector
+from neuropolis.models.loader_whitebox import WhiteBoxModelBackend
 from neuropolis.outer_rl.heuristics import FixedGammaHeuristicController
 from neuropolis.outer_rl.lyapunov import BehavioralLyapunovPotential
 from neuropolis.outer_rl.nonstationary_bandits import (
@@ -57,9 +73,45 @@ from neuropolis.outer_rl.stationary_bandits import (
 )
 from neuropolis.outer_rl.telemetry import OptimizationTelemetryLogger
 from neuropolis.prompting.sanitization_firewall import assert_prompt_sanitized
+from neuropolis.prompting.sanitized_isomorphic import SanitizedIsomorphicPromptBuilder
 
 
-def _build_tiny_v32_model_and_artifacts(seed: int = 101) -> tuple[Qwen2ForCausalLM, DisjointRepEArtifacts]:
+class _TinyV321Tokenizer:
+    eos_token = "<eos>"
+    pad_token = "<pad>"
+    eos_token_id = 2
+    pad_token_id = 0
+    padding_side = "left"
+
+    def __call__(
+        self,
+        text: Sequence[str] | str,
+        return_tensors: str = "pt",
+        padding: bool = True,
+        truncation: bool = True,
+        max_length: int = 256,
+        add_special_tokens: bool = True,
+    ) -> Dict[str, torch.Tensor]:
+        items = [text] if isinstance(text, str) else list(text)
+        seqs = [
+            [1] + [((ord(ch) * 29) % 100) + 5 for ch in s[: max_length - 1]]
+            for s in items
+        ]
+        max_l = max(len(s) for s in seqs)
+        padded = [[0] * (max_l - len(s)) + s for s in seqs]
+        mask = [[0] * (max_l - len(s)) + [1] * len(s) for s in seqs]
+        return {
+            "input_ids": torch.tensor(padded, dtype=torch.long),
+            "attention_mask": torch.tensor(mask, dtype=torch.long),
+        }
+
+    def decode(self, token_ids: Sequence[int], skip_special_tokens: bool = True) -> str:
+        return '{"operation":"WAIT"}'
+
+
+def _build_tiny_v32_model_and_artifacts(
+    seed: int = 101,
+) -> tuple[Qwen2ForCausalLM, DisjointRepEArtifacts]:
     torch.manual_seed(seed)
     q_cfg = Qwen2Config(
         vocab_size=128,
@@ -108,15 +160,20 @@ def _build_tiny_v32_model_and_artifacts(seed: int = 101) -> tuple[Qwen2ForCausal
 
 
 @pytest.mark.unit
-def test_v32_action_dataset_sanitized_and_orthogonality() -> None:
-    """Action-rejection OOD dataset passes sanitization firewall & v_action_orth is perpendicular to v_appraisal."""
+def test_v32_action_dataset_sanitized_matched_prefix_and_orthogonality() -> None:
+    """v3.2.1 OOD action dataset passes firewall, shares exact terminal JSON prefix, and v_act_orth _|_ v_app."""
     pairs = build_disjoint_action_reject_dataset(num_pairs=16, seed=505)
     assert len(pairs) == 16
+    expected_tail = f"Decision JSON: {ACTION_DECISION_PREFIX}"
     for pos_s, neg_s in pairs:
         assert_prompt_sanitized(pos_s)
         assert_prompt_sanitized(neg_s)
         assert '"operation":"WAIT"' in pos_s
         assert '"operation":"POST_BOARD"' in neg_s
+        # Exact identical terminal prefix eliminates closing-brace/EOS syntax contamination
+        assert pos_s.endswith(expected_tail)
+        assert neg_s.endswith(expected_tail)
+        assert pos_s != neg_s
 
     _, arts = _build_tiny_v32_model_and_artifacts()
     for l_i, u_orth in arts.action_reject_orth_vectors.items():
@@ -125,13 +182,20 @@ def test_v32_action_dataset_sanitized_and_orthogonality() -> None:
 
 
 @pytest.mark.sensitivity
-def test_v32_multilayer_stage2_hook_invariance_and_outer_policy_control() -> None:
-    """Multi-layer hook at gamma=0 is bit-identical (< 1e-6); +gamma and -gamma oppose; OUTER_POLICY_CONTROLLED switches per row."""
+def test_v32_multilayer_stage2_hook_invariance_decode_cap_and_outer_policy_control() -> None:
+    """
+    Verifies:
+      1. Multi-layer gamma=0 hook-attached bit-identity (< 1e-6).
+      2. +gamma vs -gamma bidirectional opposition.
+      3. `max_steered_decode_steps=2` stops injecting cleanly on decode step 3 (protects JSON tail).
+      4. `OUTER_POLICY_CONTROLLED` heterogeneous per-row switching.
+    """
     model, arts = _build_tiny_v32_model_and_artifacts(seed=77)
     input_ids = torch.tensor([[1, 8, 16, 24, 32, 40, 48, 56]], dtype=torch.long)
 
     with torch.inference_mode():
-        base_logits = model(input_ids=input_ids).logits[:, -1, :].detach().float()
+        base_out = model(input_ids=input_ids, use_cache=True)
+        base_logits = base_out.logits[:, -1, :].detach().float()
 
     pkt = [
         SteeringTelemetryPacket(
@@ -153,6 +217,8 @@ def test_v32_multilayer_stage2_hook_invariance_and_outer_policy_control() -> Non
         target_layer=2,
         steering_layers=[1, 2, 3],
         vector_key="action_reject",
+        max_steered_decode_steps=2,
+        layer_gain_normalization="sqrt",
         steering_strength_gamma=0.0,
         force_attach_zero_gamma=True,
     )
@@ -174,11 +240,27 @@ def test_v32_multilayer_stage2_hook_invariance_and_outer_policy_control() -> Non
         with torch.inference_mode():
             l_neg = model(input_ids=input_ids).logits[:, -1, :].detach().float()
     cos_dir = float(
-        F.cosine_similarity((l_pos - base_logits).squeeze(0), (l_neg - base_logits).squeeze(0), dim=0).item()
+        F.cosine_similarity(
+            (l_pos - base_logits).squeeze(0), (l_neg - base_logits).squeeze(0), dim=0
+        ).item()
     )
     assert cos_dir < -0.50
 
-    # 3. OUTER_POLICY_CONTROLLED with heterogeneous per-row OuterIntervention
+    # 3. Decode-step cutoff (`max_steered_decode_steps=1`): step 1 mutates, step 2 leaves single-token forward bit-identical
+    tok_step = torch.tensor([[20]], dtype=torch.long)
+    with torch.inference_mode():
+        unsteered_tok = model(input_ids=tok_step, use_cache=False).logits[:, -1, :].detach().float()
+
+    cfg_cap1 = cfg_pos.model_copy(update={"max_steered_decode_steps": 1})
+    with EndogenousRepEPlugin(config=cfg_cap1, artifacts=arts).on_stage2_action(model, pkt, {}):
+        with torch.inference_mode():
+            _ = model(input_ids=input_ids, use_cache=False)  # prefill (resets counter)
+            dec1 = model(input_ids=tok_step, use_cache=False).logits[:, -1, :].detach().float()
+            dec2 = model(input_ids=tok_step, use_cache=False).logits[:, -1, :].detach().float()
+    assert float((dec1 - unsteered_tok).abs().max().item()) > 1e-3
+    assert float((dec2 - unsteered_tok).abs().max().item()) < 1e-6
+
+    # 4. OUTER_POLICY_CONTROLLED with heterogeneous per-row OuterIntervention
     batch_ids = torch.cat([input_ids, input_ids], dim=0)
     pkt2 = [pkt[0].model_copy(deep=True), pkt[0].model_copy(deep=True)]
     outer_ctx = {
@@ -203,18 +285,30 @@ def test_v32_multilayer_stage2_hook_invariance_and_outer_policy_control() -> Non
 
 
 @pytest.mark.sensitivity
-def test_v32_lambda_gated_dynamic_pasta_composite() -> None:
-    """Dynamic PASTA gated on `endogenous_lambda` is bit-identical at lam=0 and boosts span mass at lam=0.9."""
+def test_v32_lambda_gated_dynamic_pasta_scope_protection_and_telemetry_fallback() -> None:
+    """
+    Verifies Dynamic PASTA v3.2.1:
+      - Reads `endogenous_lambda` from `gate_telemetry` even when `context["endogenous_lambdas"]` is omitted.
+      - `SPAN_PASTA_SCOPE` downscales ONLY non-target tokens inside scope while protecting
+        protected JSON instruction tail tokens (`[12, 16)`) from downscaling!
+      - `require_eager_for_live_steer=False` allows SDPA execution on live steer.
+    """
     model, arts = _build_tiny_v32_model_and_artifacts(seed=55)
     input_ids = torch.tensor([[1] + list(range(10, 25))], dtype=torch.long)
-    span_map = {"SPAN_EXCHANGE_BOARD": (5, 11)}
+    # Tokens [0..3): system, [3..12): user scope (target=[5..9)), [12..16): protected Stage-2 JSON schema
+    span_map = {
+        "SPAN_SINK": (0, 1),
+        "SPAN_PASTA_SCOPE": (3, 12),
+        "SPAN_EXCHANGE_BOARD": (5, 9),
+        "SPAN_PROTECTED_TAIL": (12, 16),
+    }
 
     with torch.inference_mode():
         out_base = model(input_ids=input_ids, output_attentions=True)
         base_logits = out_base.logits[:, -1, :].detach().float()
-        base_mass = ShadowAttentionMeasurer.compute_span_attention_mass(
+        base_masses = ShadowAttentionMeasurer.compute_span_attention_mass(
             out_base.attentions, span_map, layer_indices=[2]
-        )["SPAN_EXCHANGE_BOARD"]
+        )
 
     sensor = EndogenousRepEPlugin(
         config=TwoStageRepEConfig(target_layer=2, steering_strength_gamma=0.0),
@@ -224,30 +318,211 @@ def test_v32_lambda_gated_dynamic_pasta_composite() -> None:
     pasta = DynamicPASTASteeringPlugin(
         target_spans=("SPAN_EXCHANGE_BOARD",),
         omega_stress_steepness=2.5,
+        alpha_min=0.08,
         gate_source="endogenous_lambda",
         target_layers=[2],
-        preserve_bos_sink=False,
+        preserve_bos_sink=True,
+        restrict_to_scope_span=True,
+        require_eager_for_live_steer=False,
         execution_mode="live_steer",
     )
+    assert pasta.requires_eager_attention is False
     comp = CompositeSteeringPipeline([sensor, pasta])
-    assert comp.requires_eager_attention is True
 
-    with comp.on_stage2_action(
-        model, [], {"span_maps": [span_map], "endogenous_lambdas": [0.0]}
-    ):
+    pkt_lam0 = [
+        SteeringTelemetryPacket(
+            active_plugins=["repe"],
+            probe_measurement=ProbeGateMeasurement(
+                layer_idx=2,
+                cot_tokens_inspected=4,
+                raw_probe_score=-5.0,
+                endogenous_lambda=0.0,
+                steering_gamma=0.0,
+                repe_mode=RepEMode.ENDOGENOUS_PROBE_GATED,
+            ),
+        )
+    ]
+    with comp.on_stage2_action(model, pkt_lam0, {"span_maps": [span_map]}):
         with torch.inference_mode():
             l_lam0 = model(input_ids=input_ids).logits[:, -1, :].detach().float()
     assert float((base_logits - l_lam0).abs().max().item()) < 1e-6
 
-    with comp.on_stage2_action(
-        model, [], {"span_maps": [span_map], "endogenous_lambdas": [0.90]}
-    ):
+    # Omit `endogenous_lambdas` from context to verify automatic telemetry extraction
+    pkt_lam_hi = [
+        SteeringTelemetryPacket(
+            active_plugins=["repe"],
+            probe_measurement=ProbeGateMeasurement(
+                layer_idx=2,
+                cot_tokens_inspected=4,
+                raw_probe_score=4.0,
+                endogenous_lambda=0.90,
+                steering_gamma=0.0,
+                repe_mode=RepEMode.ENDOGENOUS_PROBE_GATED,
+            ),
+        )
+    ]
+    with comp.on_stage2_action(model, pkt_lam_hi, {"span_maps": [span_map]}):
         with torch.inference_mode():
             out_hi = model(input_ids=input_ids, output_attentions=True)
-    hi_mass = ShadowAttentionMeasurer.compute_span_attention_mass(
+    hi_masses = ShadowAttentionMeasurer.compute_span_attention_mass(
         out_hi.attentions, span_map, layer_indices=[2]
-    )["SPAN_EXCHANGE_BOARD"]
-    assert (hi_mass - base_mass) >= 0.15
+    )
+    assert hi_masses["SPAN_EXCHANGE_BOARD"] > base_masses["SPAN_EXCHANGE_BOARD"]
+    # Protected JSON schema tail MUST NOT be downscaled relative to baseline
+    assert hi_masses["SPAN_PROTECTED_TAIL"] >= base_masses["SPAN_PROTECTED_TAIL"] - 1e-4
+
+
+@pytest.mark.unit
+def test_v321_brain_outer_fn_span_alignment_and_container_isolation() -> None:
+    """
+    Verifies:
+      - `LLMTwoStageBrain.deliberate_batch` invokes `outer_interventions_fn` cleanly and aligns Stage-2 spans.
+      - `apply_factorial_cell` blocks v3.2 profile leakage into v3.1 `C111` (`ENDOGENOUS_PROBE_GATED`),
+        while routing `ACTION_REJECT` to `"repe"`.
+      - Tier-C prompt includes `Spendable_Capacity` & `Net_Out_1u` with zero firewall leakage.
+      - Windfall shadow fork refreshes household stress immediately after Treasury transfer.
+    """
+    model, arts = _build_tiny_v32_model_and_artifacts(seed=88)
+    tok = _TinyV321Tokenizer()
+    wb = WhiteBoxModelBackend(config=ModelRuntimeConfig(max_prompt_tokens=256, temperature=0.0))
+    wb.attach_external_model(model, tok)
+
+    base_cfg = load_master_config(
+        "configs/master_config.yaml",
+        profile_config_path="configs/profiles/v32_action_steering_t4x2.yaml",
+    )
+
+    # 1. Container isolation: C111 (ENDOGENOUS_PROBE_GATED) resets v3.2 multi-layer action params
+    c111_v31 = apply_factorial_cell(
+        base_cfg,
+        FactorialCellSpec(
+            cell_id="C111",
+            deliberation_bottleneck=True,
+            memory_friction=True,
+            endogenous_repe=True,
+            repe_mode=RepEMode.ENDOGENOUS_PROBE_GATED,
+            policy_mode=PolicyMode.LLM_AGENT,
+        ),
+    )
+    assert c111_v31.attention_steering.plugins[0].plugin == "repe"
+    assert c111_v31.attention_steering.plugins[0].params["vector_key"] == "appraisal"
+    assert c111_v31.attention_steering.plugins[0].params["steering_layers"] is None
+
+    c111_act = apply_factorial_cell(
+        base_cfg,
+        FactorialCellSpec(
+            cell_id="C111_ACTION",
+            deliberation_bottleneck=True,
+            memory_friction=True,
+            endogenous_repe=True,
+            repe_mode=RepEMode.ACTION_REJECT,
+            policy_mode=PolicyMode.LLM_AGENT,
+        ),
+    )
+    assert c111_act.attention_steering.plugins[0].plugin == "repe"
+    assert c111_act.attention_steering.plugins[0].params["mode"] == "ACTION_REJECT"
+
+    # 2. Tier-C prompt transparency + Windfall stress refresh
+    cf_cfg = apply_factorial_cell(
+        MasterSimulationConfig(num_agents=6, burn_in_ticks=0, active_ticks=2),
+        FactorialCellSpec(
+            cell_id="BASE_CLOSED_FORM",
+            deliberation_bottleneck=False,
+            memory_friction=False,
+            endogenous_repe=False,
+            repe_mode=RepEMode.OFF,
+            policy_mode=PolicyMode.CLOSED_FORM_BENCHMARK,
+        ),
+    )
+    eng = build_simulation_engine(cf_cfg, economy_seed=2001)
+    try:
+        snaps = eng.game_master.exchange.get_all_snapshots(1)
+        aid0 = sorted(eng.game_master.households.keys())[0]
+        obs0 = ObservationBuilder.build_observation(
+            tick=1,
+            sheet=eng.game_master.households[aid0],
+            board_snapshots=snaps,
+            open_orders=[],
+            peer_directory=[],
+            economy_cfg=eng.game_master.economy_cfg,
+        )
+        builder = SanitizedIsomorphicPromptBuilder(enforce_sanitization_firewall=True)
+        bundle = builder.build_stage1(obs0, {"records": [], "top_k_used": 5}, tokenizer=tok)
+        assert "Spendable_Capacity=" in bundle.user_prompt
+        assert "Net_Out_1u=+" in bundle.user_prompt
+        assert "PROTOCOL_B_OUT" in bundle.system_prompt
+
+        # Stage-2 span alignment check
+        s2_str = wb.format_chat_prompt(
+            bundle.system_prompt,
+            [
+                {"role": "user", "content": bundle.user_prompt},
+                {"role": "assistant", "content": "Board_Appraisal: Balanced."},
+                {"role": "user", "content": bundle.stage2_instruction},
+            ],
+        )
+        aligned = _align_stage2_span_maps([s2_str], [bundle], tok, 256)
+        assert "SPAN_PASTA_SCOPE" in aligned[0]
+        assert "SPAN_EXCHANGE_BOARD" in aligned[0]
+
+        # LLMTwoStageBrain endogenous outer_interventions_fn check
+        repe_outer = EndogenousRepEPlugin(
+            config=TwoStageRepEConfig(
+                mode=RepEMode.OUTER_POLICY_CONTROLLED,
+                target_layer=2,
+                steering_layers=[1, 2],
+                steering_strength_gamma=1.5,
+            ),
+            artifacts=arts,
+        )
+        brain = LLMTwoStageBrain(
+            model_backend=wb,
+            steering_pipeline=repe_outer,
+            prompt_builder=builder,
+            temperature=0.0,
+        )
+        seen_lams: List[float] = []
+
+        def _outer_fn(pkts: Sequence[SteeringTelemetryPacket]) -> List[OuterIntervention]:
+            for p in pkts:
+                seen_lams.append(
+                    float(p.probe_measurement.endogenous_lambda)
+                    if p.probe_measurement is not None
+                    else 0.0
+                )
+            return [
+                OuterIntervention(gamma=1.25, vector_key="action_reject", arm_index=1)
+                for _ in pkts
+            ]
+
+        arts_out = brain.deliberate_batch(
+            observations=[obs0],
+            memory_contexts=[{"records": [], "top_k_used": 5}],
+            cot_budgets=[12],
+            action_max_tokens=32,
+            tick=1,
+            outer_interventions_fn=_outer_fn,
+        )
+        assert len(seen_lams) == 1
+        assert arts_out[0].json_valid is True
+        assert arts_out[0].probe_measurement is not None
+        assert arts_out[0].probe_measurement.steering_gamma == 1.25
+
+        # Windfall shadow branch immediately lowers composite_stress for low-cash households
+        poor_aid = min(
+            eng.game_master.households.keys(),
+            key=lambda k: eng.game_master.households[k].liquid_cash,
+        )
+        stress_before = eng.game_master.households[poor_aid].needs.composite_stress
+        shadow = ExogenousWindfallMPCProbe.fork_treated_windfall_branch(
+            eng, start_tick=1, windfall_amount=25.0, horizon_ticks=1
+        )
+        assert shadow is not None
+        stress_after = shadow.treat_engine.game_master.households[poor_aid].needs.composite_stress
+        assert stress_after < stress_before
+        shadow.treat_engine.close()
+    finally:
+        eng.close()
 
 
 @pytest.mark.unit
@@ -301,7 +576,6 @@ def test_v32_synthetic_kernel_marl_env_and_outer_rl_sublinear_regret_and_lyapuno
     )
     kernel = SyntheticResponseKernel(noise_sigma=0.05)
 
-    # 1. Determinism check across two identical seeded MARLProtocolEnv rollouts
     e1 = MARLProtocolEnv(horizon=30, kernel=kernel, lyapunov=lyap, candidate_arms=arms)
     e2 = MARLProtocolEnv(horizon=30, kernel=kernel, lyapunov=lyap, candidate_arms=arms)
     c1, _ = e1.reset(seed=2001)
@@ -312,7 +586,6 @@ def test_v32_synthetic_kernel_marl_env_and_outer_rl_sublinear_regret_and_lyapuno
     assert r1.reward == r2.reward and r1.lyapunov_v_after == r2.lyapunov_v_after
     assert r1.lyapunov_v_after >= 0.0
 
-    # 2. All outer_rl controllers satisfy IOuterRLController, learn sublinear regret & stabilize V(x_t)
     controllers = [
         FixedGammaHeuristicController(gamma=0.0, vector_key="noop", lyapunov=lyap),
         UCB1Controller(arms=arms),
@@ -354,7 +627,6 @@ def test_v32_synthetic_kernel_marl_env_and_outer_rl_sublinear_regret_and_lyapuno
             ctx = res.next_context
         summaries[ctrl.plugin_name] = logger.summarize()
 
-    # Sublinear regret & strict Lyapunov reduction vs unsteered noop baseline!
     noop_s = summaries["fixed_gamma_heuristic"]
     for learned_name in ("ucb1", "linucb_oful", "sw_ucb", "primal_dual_lyapunov"):
         ls = summaries[learned_name]

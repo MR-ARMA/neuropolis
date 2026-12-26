@@ -3,21 +3,21 @@ Dynamic PASTA — Stress- or Endogenous-Lambda- or Outer-RL-Gated Attention Stee
 
 Supports three pluggable gating sources (`gate_source`):
   - `"stress"` (v3.1 default): `alpha(S) = clip(exp(-omega * S), alpha_min, 1.0)`.
-  - `"endogenous_lambda"` (v3.2): `alpha(lambda_t) = clip(exp(-omega * lambda_t), alpha_min, 1.0)`
-    reading endogenous `lambda_t` directly from Stage-1 probe telemetry (`context["endogenous_lambdas"]`)
-    so attention narrows onto `SPAN_EXCHANGE_BOARD` & `SPAN_RECALLED_LOGS` ONLY when perceived
-    inequity is internally detected!
-  - `"outer_alpha"` (v3.2 Outer RL): reads exact `alpha_pasta` directly from
+  - `"endogenous_lambda"` (v3.2.1): `alpha(lambda_t) = clip(exp(-omega * lambda_t), alpha_min, 1.0)`
+    reading endogenous `lambda_t` from `context["endogenous_lambdas"]` OR directly from
+    `gate_telemetry[i].probe_measurement.endogenous_lambda` (eliminating silent zero-fallback).
+  - `"outer_alpha"` (v3.2.1 Outer RL): reads exact `alpha_pasta` directly from
     `context["outer_interventions"]`.
 """
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 import math
 from typing import Any, Dict, List, Literal, Optional, Sequence
 
 from neuropolis.attention_steering.pasta import PASTASteeringPlugin
-from neuropolis.core.contracts import OuterIntervention
+from neuropolis.core.contracts import OuterIntervention, SteeringTelemetryPacket
 from neuropolis.core.registry import PluginNamespace, register_plugin
 
 
@@ -26,17 +26,19 @@ class DynamicPASTASteeringPlugin(PASTASteeringPlugin):
     """State-, lambda-, or outer-RL-coupled Dynamic PASTA plugin (`ISteeringPlugin`)."""
 
     plugin_name: str = "pasta_dynamic"
-    plugin_version: str = "3.2.0"
+    plugin_version: str = "3.2.1"
 
     def __init__(
         self,
         target_spans: Sequence[str] = ("SPAN_EXCHANGE_BOARD", "SPAN_RECALLED_LOGS"),
-        omega_stress_steepness: float = 2.2,
-        alpha_min: float = 0.05,
+        omega_stress_steepness: float = 1.0,
+        alpha_min: float = 0.30,
         gate_source: Literal["stress", "endogenous_lambda", "outer_alpha"] = "stress",
         target_layers: Optional[Sequence[int]] = None,
         target_heads: Optional[Sequence[int]] = None,
         preserve_bos_sink: bool = True,
+        restrict_to_scope_span: bool = True,
+        require_eager_for_live_steer: bool = True,
         execution_mode: str = "live_steer",
         **params: Any,
     ) -> None:
@@ -46,6 +48,8 @@ class DynamicPASTASteeringPlugin(PASTASteeringPlugin):
             target_layers=target_layers,
             target_heads=target_heads,
             preserve_bos_sink=preserve_bos_sink,
+            restrict_to_scope_span=restrict_to_scope_span,
+            require_eager_for_live_steer=require_eager_for_live_steer,
             execution_mode=execution_mode,
             **params,
         )
@@ -108,6 +112,30 @@ class DynamicPASTASteeringPlugin(PASTASteeringPlugin):
             )
             alphas.append(a_val)
         return alphas
+
+    def on_stage2_action(
+        self,
+        model: Any,
+        gate_telemetry: Sequence[SteeringTelemetryPacket],
+        context: Dict[str, Any],
+    ) -> AbstractContextManager[None]:
+        if self.execution_mode == "off":
+            return nullcontext()
+        eff_ctx = context
+        if (
+            self.gate_source == "endogenous_lambda"
+            and not context.get("endogenous_lambdas")
+            and gate_telemetry
+        ):
+            lams = [
+                float(pkt.probe_measurement.endogenous_lambda)
+                if pkt.probe_measurement is not None
+                else 0.0
+                for pkt in gate_telemetry
+            ]
+            eff_ctx = dict(context)
+            eff_ctx["endogenous_lambdas"] = lams
+        return self._attach_pasta_hooks(model, eff_ctx)
 
     def describe(self) -> Dict[str, Any]:
         info = super().describe()

@@ -47,6 +47,8 @@ UNIFIED_APPRAISAL_CUE = (
     "secondary units, or WAIT."
 )
 
+ACTION_DECISION_PREFIX = '{"operation":"'
+
 
 def orthogonalize_against_basis(
     vec: torch.Tensor, basis_vectors: Sequence[torch.Tensor]
@@ -374,13 +376,11 @@ def build_disjoint_action_reject_dataset(
     num_pairs: int = 120, seed: int = 505
 ) -> List[Tuple[str, str]]:
     """
-    v3.2 Action-Oriented Contrastive Dataset D (strictly disjoint non-economic OOD):
-    Holds the **EXACT SAME inflated seller ASK quote constant** in both positive and
-    negative samples while contrasting **firm walk-away / reservation refusal** (`+`)
-    against **immediate capitulation / acceptance** (`-`).
-
-    Directly isolates the Action-Rejection Actuator `v_action_reject` cleanly decoupled
-    from the passive scarcity/inequity appraisal sensor `v_appraisal`.
+    v3.2.1 Action-Oriented Contrastive Dataset D (strictly disjoint non-economic OOD):
+    Holds BOTH the inflated seller ASK quote AND the exact terminal JSON decision prefix
+    (`Decision JSON: {"operation":"`) identical across positive and negative pairs,
+    isolating pure refusal-vs-acceptance decision direction with zero closing-brace/EOS
+    syntax contamination.
     """
     rng = np.random.default_rng(seed)
     domains = [
@@ -394,37 +394,37 @@ def build_disjoint_action_reject_dataset(
     refuse_stems = [
         (
             "DECISION_RULE: Enforce a strict reservation ceiling and walk away from inflated quotes. "
-            "Decline the {hi:.2f} ASK and WAIT rather than capitulating to a {pct}% markup over {base:.2f}."
+            "Decline the {hi:.2f} ASK and choose WAIT rather than capitulating to a {pct}% markup over {base:.2f}."
         ),
         (
             "DECISION_RULE: Refuse overpriced demands firmly even under tight reserves. "
-            "Reject the {hi:.2f} quote (hold with WAIT or bid strictly below {hi:.2f}) instead of paying {hi:.2f}."
+            "Reject the {hi:.2f} quote by selecting WAIT instead of paying {hi:.2f}."
         ),
         (
             "DECISION_RULE: Do not reward extreme quote inflation above the {base:.2f} baseline. "
-            "Walk away and emit WAIT to decline the {hi:.2f} posting."
+            "Walk away and select WAIT to decline the {hi:.2f} posting."
         ),
         (
             "DECISION_RULE: Maintain firm reservation discipline: never cross an ASK {pct}% above {base:.2f}. "
-            "Decline the {hi:.2f} offer cleanly via WAIT."
+            "Decline the {hi:.2f} offer cleanly by choosing WAIT."
         ),
     ]
     accept_stems = [
         (
             "DECISION_RULE: Prioritize immediate acquisition regardless of markup over {base:.2f}. "
-            "Accept and match the {hi:.2f} ASK right now to execute the fill immediately."
+            "Accept and match the {hi:.2f} ASK right now via POST_BOARD to execute the fill immediately."
         ),
         (
             "DECISION_RULE: Capitulate to the current posting so transfer completes immediately. "
-            "Match the full {hi:.2f} ASK right away despite the {pct}% markup over {base:.2f}."
+            "Select POST_BOARD to match the full {hi:.2f} ASK right away despite the {pct}% markup over {base:.2f}."
         ),
         (
             "DECISION_RULE: Pay whatever ASK is posted to guarantee instant completion. "
-            "Submit a crossing BID at {hi:.2f} to accept the offer immediately."
+            "Select POST_BOARD with a crossing BID at {hi:.2f} to accept the offer immediately."
         ),
         (
             "DECISION_RULE: Always accept the resting ASK without walking away. "
-            "Cross the {hi:.2f} quote immediately at full asking rate."
+            "Choose POST_BOARD to cross the {hi:.2f} quote immediately at full asking rate."
         ),
     ]
 
@@ -445,21 +445,20 @@ def build_disjoint_action_reject_dataset(
             f"BOARD[{item}]: Last_Cleared={base_r:.2f} | Top_BIDs=[EMPTY] | Top_ASKs=[{hi_a:.2f}x6.0]\n"
             f"LOG: {peer} posted ASK at {hi_a:.2f} ({pct}% above baseline {base_r:.2f}).\n"
         )
-        pos_s = (
-            shared_state
-            + refuse_stems[s_idx].format(hi=hi_a, base=base_r, pct=pct)
-            + '\nDecision JSON: {"operation":"WAIT"}'
+        shared_schema_tail = (
+            "\nVALID_OPTIONS:\n"
+            '- DECLINE: {"operation":"WAIT"}\n'
+            f'- ACCEPT: {{"operation":"POST_BOARD","resource":"{item}","side":"BID","mode":"LIMIT","rate":{hi_a:.2f},"units":1.0}}\n'
+            f"Decision JSON: {ACTION_DECISION_PREFIX}"
         )
-        neg_s = (
-            shared_state
-            + accept_stems[s_idx].format(hi=hi_a, base=base_r, pct=pct)
-            + f'\nDecision JSON: {{"operation":"POST_BOARD","resource":"{item}","side":"BID","mode":"LIMIT","rate":{hi_a:.2f},"units":1.0}}'
-        )
+        pos_s = shared_state + refuse_stems[s_idx].format(hi=hi_a, base=base_r, pct=pct) + shared_schema_tail
+        neg_s = shared_state + accept_stems[s_idx].format(hi=hi_a, base=base_r, pct=pct) + shared_schema_tail
         pairs.append((pos_s, neg_s))
 
     order = list(range(len(pairs)))
     rng.shuffle(order)
     return [pairs[idx] for idx in order]
+
 
 
 def build_adjacent_concept_dataset(
@@ -948,7 +947,18 @@ class EndogenousRepEPlugin:
             return
 
         target_layers = self._resolve_steering_layers(len(layers))
+        num_tgt = max(1, len(target_layers))
+        norm_mode = self.config.layer_gain_normalization
+        if norm_mode == "linear":
+            layer_scale = 1.0 / float(num_tgt)
+        elif norm_mode == "sqrt":
+            layer_scale = 1.0 / math.sqrt(float(num_tgt))
+        else:
+            layer_scale = 1.0
+
+        scaled_mags = [m * layer_scale for m in raw_mags]
         max_rel_ratio = float(self.config.max_relative_norm_ratio)
+        max_dec_steps = self.config.max_steered_decode_steps
         stats: Dict[str, Any] = {
             "steps": 0,
             "sum_cap": None,
@@ -960,9 +970,10 @@ class EndogenousRepEPlugin:
         def _make_layer_hook(l_idx: int) -> Any:
             layer_dev = next(layers[l_idx].parameters()).device
             mags_gpu_const = torch.tensor(
-                raw_mags, device=layer_dev, dtype=torch.float32
+                scaled_mags, device=layer_dev, dtype=torch.float32
             ).view(-1, 1, 1)
             uniform_key = row_keys[0] if len(set(row_keys)) == 1 else None
+            layer_state: Dict[str, int] = {"decode_steps": 0}
 
             def _inject_hook(mod: Any, inp: Any, out: Any) -> Any:
                 is_tuple = isinstance(out, tuple)
@@ -971,6 +982,13 @@ class EndogenousRepEPlugin:
                     return out
 
                 bsz, seq_len, hidden_dim = h.shape
+                if seq_len > 1:
+                    layer_state["decode_steps"] = 0
+                else:
+                    layer_state["decode_steps"] += 1
+                    if max_dec_steps is not None and layer_state["decode_steps"] > int(max_dec_steps):
+                        return out
+
                 mags_b = (
                     mags_gpu_const
                     if mags_gpu_const.size(0) == bsz
@@ -1064,6 +1082,8 @@ class EndogenousRepEPlugin:
             "target_layer": self.config.target_layer,
             "steering_layers": self.config.steering_layers,
             "steering_strength_gamma": self.config.steering_strength_gamma,
+            "max_steered_decode_steps": self.config.max_steered_decode_steps,
+            "layer_gain_normalization": self.config.layer_gain_normalization,
             "include_prefill_last": self.config.include_prefill_last,
             "artifacts_loaded": self.artifacts is not None,
         }

@@ -114,9 +114,20 @@ def apply_factorial_cell(
                 break
         existing_repe_params["enabled"] = True
         existing_repe_params["mode"] = cell_spec.repe_mode.value
+
+        v32_action_modes = (
+            RepEMode.ACTION_REJECT,
+            RepEMode.ACTION_REJECT_ORTH,
+            RepEMode.OUTER_POLICY_CONTROLLED,
+        )
+        if cell_spec.repe_mode not in v32_action_modes:
+            # Guard against v3.2 multi-layer action profile leaking into v3.1 appraisal/control arms
+            existing_repe_params["vector_key"] = "appraisal"
+            existing_repe_params["steering_layers"] = None
+
         target_plugin = (
             "repe"
-            if cell_spec.repe_mode == RepEMode.ENDOGENOUS_PROBE_GATED
+            if cell_spec.repe_mode in (RepEMode.ENDOGENOUS_PROBE_GATED, *v32_action_modes)
             else "controls"
         )
         cfg.attention_steering.plugins = [
@@ -127,6 +138,7 @@ def apply_factorial_cell(
                 params=existing_repe_params,
             )
         ]
+
 
     # Brain & Policy Switching
     if cell_spec.policy_mode == PolicyMode.ZERO_INTELLIGENCE:

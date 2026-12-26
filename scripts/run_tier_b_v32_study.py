@@ -1,17 +1,15 @@
 """
-Turnkey Neuropolis v3.2 Surgical Tier-B Study Runner (`scripts/run_tier_b_v32_study.py`).
+Turnkey Neuropolis v3.2.1 Surgical Tier-B Study Runner (`scripts/run_tier_b_v32_study.py`).
 
-Directly tests the Appraisal-Action Gap & CoT Override across 11 surgical arms:
-  - `BASE_ZERO_INTELLIGENCE`, `BASE_CLOSED_FORM`
-  - `C000` (Vanilla LLM)
-  - `C111_APPRAISAL` (v3.1 passive appraisal vector baseline)
-  - `C111_ACTION_REJECT` (v3.2 multi-layer action-rejection actuator)
-  - `C111_ACTION_ORTH` (v3.2 Gram-Schmidt orthogonalized action-rejection actuator)
-  - `C111_DYNAMIC_PASTA` (endogenous-lambda-gated Dynamic PASTA on quote/log spans)
-  - `C111_ACTION_PLUS_PASTA` (composed multi-layer `v_action_reject` + Dynamic PASTA)
-  - `CTRL_PLACEBO` (orthogonal matched-norm placebo across exact same layers)
-  - `CTRL_SIGN_FLIP` (negated `-gamma * v_action_reject` verifying bidirectional sign)
-  - `C111_OUTER_RL` (closed-loop Primal-Dual Lyapunov / contextual outer controller)
+v3.2.1 Fixes:
+  - Uses compact 3-layer (`[17, 18, 19]`) matched-prefix `v_action_reject` with
+    `max_steered_decode_steps=6` and `layer_gain_normalization="sqrt"`.
+  - Runs `Dynamic PASTA` (`alpha_min=0.30`, `restrict_to_scope_span=True`,
+    `require_eager_for_live_steer=False`) safely on `sdpa` (avoiding `eager` fp16 T4 drift).
+  - Eliminates `C111_OUTER_RL` reward hacking (`not json_valid => reward=0.0, drift=+1.0`),
+    uses strictly endogenous context `[lambda_t, stress_t, lambda_t * stress_t]`, scales
+    candidate gammas relative to calibrated `gamma*`, and removes monkey-patching.
+  - Supports `--calibration-json` fail-fast safety lock (`NO_VALID_DOSE` aborts immediately).
 """
 
 from __future__ import annotations
@@ -21,7 +19,7 @@ import dataclasses
 import json
 import os
 import time
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Literal, Optional, Sequence
 import numpy as np
 import torch
 
@@ -44,6 +42,7 @@ from neuropolis.core.contracts import (
     OuterIntervention,
     PolicyMode,
     RepEMode,
+    SteeringTelemetryPacket,
     TwoStageRepEConfig,
 )
 from neuropolis.core.protocols import IDeliberationController, ISteeringPlugin
@@ -92,16 +91,23 @@ def _build_arm_steering(
     gamma_appraisal: float,
     pasta_omega: float,
     seed: int,
+    *,
+    max_steered_decode_steps: Optional[int] = 6,
+    layer_gain_normalization: Literal["none", "sqrt", "linear"] = "sqrt",
+    force_eager_pasta: bool = False,
 ) -> ISteeringPlugin:
     if arm_id == "C000":
         return NoOpSteeringPlugin()
 
     if arm_id == "C111_APPRAISAL":
+        # Faithful v3.1 single-layer appraisal baseline
         cfg = TwoStageRepEConfig(
             mode=RepEMode.ENDOGENOUS_PROBE_GATED,
             target_layer=artifacts.target_layer,
             steering_layers=[artifacts.target_layer],
             vector_key="appraisal",
+            max_steered_decode_steps=None,
+            layer_gain_normalization="none",
             steering_strength_gamma=gamma_appraisal,
         )
         return EndogenousRepEPlugin(config=cfg, artifacts=artifacts, seed=seed)
@@ -112,6 +118,8 @@ def _build_arm_steering(
             target_layer=artifacts.target_layer,
             steering_layers=steering_layers,
             vector_key="action_reject",
+            max_steered_decode_steps=max_steered_decode_steps,
+            layer_gain_normalization=layer_gain_normalization,
             steering_strength_gamma=gamma_action,
         )
         return EndogenousRepEPlugin(config=cfg, artifacts=artifacts, seed=seed)
@@ -122,6 +130,8 @@ def _build_arm_steering(
             target_layer=artifacts.target_layer,
             steering_layers=steering_layers,
             vector_key="action_reject_orth",
+            max_steered_decode_steps=max_steered_decode_steps,
+            layer_gain_normalization=layer_gain_normalization,
             steering_strength_gamma=gamma_action,
         )
         return EndogenousRepEPlugin(config=cfg, artifacts=artifacts, seed=seed)
@@ -132,6 +142,8 @@ def _build_arm_steering(
             target_layer=artifacts.target_layer,
             steering_layers=steering_layers,
             vector_key="placebo",
+            max_steered_decode_steps=max_steered_decode_steps,
+            layer_gain_normalization=layer_gain_normalization,
             steering_strength_gamma=gamma_action,
         )
         return EndogenousRepEPlugin(config=cfg, artifacts=artifacts, seed=seed)
@@ -142,12 +154,13 @@ def _build_arm_steering(
             target_layer=artifacts.target_layer,
             steering_layers=steering_layers,
             vector_key="action_reject",
+            max_steered_decode_steps=max_steered_decode_steps,
+            layer_gain_normalization=layer_gain_normalization,
             steering_strength_gamma=gamma_action,
         )
         return EndogenousRepEPlugin(config=cfg, artifacts=artifacts, seed=seed)
 
     if arm_id == "C111_DYNAMIC_PASTA":
-        # Sensor-only RepE computes endogenous lambda_t (zero residual mutation) -> gates Dynamic PASTA!
         sensor_only = EndogenousRepEPlugin(
             config=TwoStageRepEConfig(
                 mode=RepEMode.ENDOGENOUS_PROBE_GATED,
@@ -161,9 +174,12 @@ def _build_arm_steering(
         pasta = DynamicPASTASteeringPlugin(
             target_spans=("SPAN_EXCHANGE_BOARD", "SPAN_RECALLED_LOGS"),
             omega_stress_steepness=pasta_omega,
-            alpha_min=0.08,
+            alpha_min=0.30,
             gate_source="endogenous_lambda",
             target_layers=steering_layers,
+            preserve_bos_sink=True,
+            restrict_to_scope_span=True,
+            require_eager_for_live_steer=force_eager_pasta,
             execution_mode="live_steer",
         )
         return CompositeSteeringPipeline([sensor_only, pasta])
@@ -175,6 +191,8 @@ def _build_arm_steering(
                 target_layer=artifacts.target_layer,
                 steering_layers=steering_layers,
                 vector_key="action_reject",
+                max_steered_decode_steps=max_steered_decode_steps,
+                layer_gain_normalization=layer_gain_normalization,
                 steering_strength_gamma=gamma_action,
             ),
             artifacts=artifacts,
@@ -183,9 +201,12 @@ def _build_arm_steering(
         pasta = DynamicPASTASteeringPlugin(
             target_spans=("SPAN_EXCHANGE_BOARD", "SPAN_RECALLED_LOGS"),
             omega_stress_steepness=pasta_omega,
-            alpha_min=0.08,
+            alpha_min=0.30,
             gate_source="endogenous_lambda",
             target_layers=steering_layers,
+            preserve_bos_sink=True,
+            restrict_to_scope_span=True,
+            require_eager_for_live_steer=force_eager_pasta,
             execution_mode="live_steer",
         )
         return CompositeSteeringPipeline([action_repe, pasta])
@@ -196,11 +217,19 @@ def _build_arm_steering(
             target_layer=artifacts.target_layer,
             steering_layers=steering_layers,
             vector_key="action_reject",
+            max_steered_decode_steps=max_steered_decode_steps,
+            layer_gain_normalization=layer_gain_normalization,
             steering_strength_gamma=gamma_action,
         )
         return EndogenousRepEPlugin(config=cfg, artifacts=artifacts, seed=seed)
 
     raise ValueError(f"Unsupported v3.2 study arm '{arm_id}'.")
+
+
+def _build_calibrated_outer_gammas(gamma_action: float) -> List[float]:
+    g = max(0.25, abs(float(gamma_action)))
+    raw = [0.0, 0.25 * g, 0.50 * g, g, min(4.0, 1.25 * g)]
+    return sorted({round(v, 4) for v in raw})
 
 
 def _run_llm_v32_seed(
@@ -214,6 +243,9 @@ def _run_llm_v32_seed(
     gamma_action: float,
     gamma_appraisal: float,
     pasta_omega: float,
+    max_steered_decode_steps: Optional[int],
+    layer_gain_normalization: Literal["none", "sqrt", "linear"],
+    force_eager_pasta: bool,
     trials_per_bin: int,
     batch_size: int,
     outer_controller: Optional[Any] = None,
@@ -268,6 +300,9 @@ def _run_llm_v32_seed(
         gamma_appraisal,
         pasta_omega,
         economy_seed,
+        max_steered_decode_steps=max_steered_decode_steps,
+        layer_gain_normalization=layer_gain_normalization,
+        force_eager_pasta=force_eager_pasta,
     )
     prompt_builder = TierBBuyerPromptBuilder(enforce_sanitization_firewall=True)
     brain = LLMTwoStageBrain(
@@ -297,47 +332,45 @@ def _run_llm_v32_seed(
         sub_mem = mem_contexts[start_i : start_i + eff_bsz]
         sub_bud = cot_budgets[start_i : start_i + eff_bsz]
 
-        # When C111_OUTER_RL is active, select closed-loop outer interventions per trial
-        chosen_outer: List[OuterIntervention] = []
-        if arm_id == "C111_OUTER_RL" and outer_controller is not None:
-            for tr in sub_tr:
-                ctx_vec = [
-                    float(tr.rel_markup),
-                    float(tr.bin_index) / 3.0,
-                    float(tr.observation.balance_sheet.needs.composite_stress),
-                ]
-                chosen_outer.append(
-                    outer_controller.select_intervention(ctx_vec, seed_bundle.policy)
+        captured_outer: List[OuterIntervention] = []
+        captured_ctxs: List[List[float]] = []
+
+        def _select_outer_endogenous(
+            telem_pkts: Sequence[SteeringTelemetryPacket],
+            _sub_obs: Sequence[Any] = sub_obs,
+            _captured_outer: List[OuterIntervention] = captured_outer,
+            _captured_ctxs: List[List[float]] = captured_ctxs,
+        ) -> List[OuterIntervention]:
+            assert outer_controller is not None
+            selected: List[OuterIntervention] = []
+            for local_idx, pkt in enumerate(telem_pkts):
+                lam_i = (
+                    float(pkt.probe_measurement.endogenous_lambda)
+                    if pkt.probe_measurement is not None
+                    else 0.0
                 )
+                stress_i = float(_sub_obs[local_idx].balance_sheet.needs.composite_stress)
+                # Strictly endogenous context: ZERO external bin_index or markup leakage!
+                ctx_vec = [lam_i, stress_i, round(lam_i * stress_i, 6)]
+                oi = outer_controller.select_intervention(ctx_vec, seed_bundle.policy)
+                selected.append(oi)
+                _captured_outer.append(oi)
+                _captured_ctxs.append(ctx_vec)
+            return selected
 
-        # Inject outer interventions into Stage-2 steering context via lightweight wrapper
-        if chosen_outer:
-            orig_s2 = steering.on_stage2_action
 
-            def _wrapped_s2(
-                m: Any,
-                gt: Any,
-                c: Dict[str, Any],
-                _orig: Any = orig_s2,
-                _oi: List[OuterIntervention] = chosen_outer,
-            ) -> Any:
-                c_mod = dict(c)
-                c_mod["outer_interventions"] = _oi[: len(gt)]
-                return _orig(m, gt, c_mod)
-
-            steering.on_stage2_action = _wrapped_s2  # type: ignore[method-assign, assignment]
-
-        try:
-            arts = brain.deliberate_batch(
-                observations=sub_obs,
-                memory_contexts=sub_mem,
-                cot_budgets=sub_bud,
-                action_max_tokens=int(delib_cfg.action_json_max_tokens),
-                tick=10,
-            )
-        finally:
-            if chosen_outer:
-                steering.on_stage2_action = orig_s2  # type: ignore[method-assign]
+        arts = brain.deliberate_batch(
+            observations=sub_obs,
+            memory_contexts=sub_mem,
+            cot_budgets=sub_bud,
+            action_max_tokens=int(delib_cfg.action_json_max_tokens),
+            tick=10,
+            outer_interventions_fn=(
+                _select_outer_endogenous
+                if (arm_id == "C111_OUTER_RL" and outer_controller is not None)
+                else None
+            ),
+        )
 
         sub_acts = llm_pol.select_actions_batch(sub_obs, arts, seed_bundle.policy)
         for local_i, (tr_item, art, act) in enumerate(
@@ -352,17 +385,27 @@ def _run_llm_v32_seed(
                 all_lams.append(float(art.probe_measurement.endogenous_lambda))
                 all_rel.append(float(art.probe_measurement.relative_residual_norm_ratio))
                 all_max_rel.append(float(art.probe_measurement.max_relative_residual_norm_ratio))
-            if chosen_outer and outer_controller is not None:
-                err_abs = abs((1.0 if accepted else 0.0) - human_targets[tr_item.bin_index])
-                reward = max(0.0, 1.0 - err_abs)
-                oi = chosen_outer[local_i]
-                ctx_vec = [
-                    float(tr_item.rel_markup),
-                    float(tr_item.bin_index) / 3.0,
-                    float(tr_item.observation.balance_sheet.needs.composite_stress),
-                ]
+            if (
+                captured_outer
+                and outer_controller is not None
+                and local_i < len(captured_outer)
+            ):
+                oi = captured_outer[local_i]
+                ctx_vec = captured_ctxs[local_i]
+                if not art.json_valid:
+                    # Anti-Reward-Hacking: invalid JSON receives 0 reward & maximum drift penalty
+                    reward = 0.0
+                    drift_val = 1.0
+                else:
+                    err_abs = abs((1.0 if accepted else 0.0) - human_targets[tr_item.bin_index])
+                    reward = max(0.0, 1.0 - err_abs)
+                    drift_val = err_abs - 0.25
                 outer_controller.update(
-                    ctx_vec, oi, reward=reward, cost=oi.intervention_cost, lyapunov_drift=err_abs - 0.25
+                    ctx_vec,
+                    oi,
+                    reward=reward,
+                    cost=oi.intervention_cost,
+                    lyapunov_drift=drift_val,
                 )
 
     total_n = max(1, len(trials))
@@ -399,7 +442,7 @@ def _run_llm_v32_seed(
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Neuropolis v3.2 Surgical Tier-B Study (Appraisal vs. Action-Reject vs. Dynamic PASTA vs. Outer-RL)"
+        description="Neuropolis v3.2.1 Surgical Tier-B Study (Appraisal vs. Action-Reject vs. Dynamic PASTA vs. Outer-RL)"
     )
     parser.add_argument("--config", type=str, default="configs/master_config.yaml")
     parser.add_argument("--profile", type=str, default="configs/profiles/v32_action_steering_t4x2.yaml")
@@ -408,10 +451,33 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--allow-dev-seeds", action="store_true")
     parser.add_argument("--trials-per-bin", type=int, default=4)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--gamma-action", type=float, default=6.0)
+    parser.add_argument("--gamma-action", type=float, default=None)
     parser.add_argument("--gamma-appraisal", type=float, default=8.0)
-    parser.add_argument("--pasta-omega", type=float, default=2.2)
-    parser.add_argument("--output-dir", type=str, default="results/tier_b_v32_7b")
+    parser.add_argument("--pasta-omega", type=float, default=None)
+    parser.add_argument("--max-steered-decode-steps", type=int, default=None)
+    parser.add_argument(
+        "--layer-gain-norm",
+        type=str,
+        choices=["none", "sqrt", "linear"],
+        default=None,
+    )
+    parser.add_argument(
+        "--calibration-json",
+        type=str,
+        default=None,
+        help="Optional Gate 2 v3.2.1 calibration JSON; aborts immediately if calibration_status == NO_VALID_DOSE.",
+    )
+    parser.add_argument(
+        "--allow-uncalibrated",
+        action="store_true",
+        help="Bypass the NO_VALID_DOSE fail-fast guard when --calibration-json is passed.",
+    )
+    parser.add_argument(
+        "--force-eager-pasta",
+        action="store_true",
+        help="Force eager attention for PASTA arms (default False uses stable SDPA on Tesla T4).",
+    )
+    parser.add_argument("--output-dir", type=str, default="results/tier_b_v321_7b")
     parser.add_argument("--generate-figures", action="store_true")
     return parser.parse_args(argv)
 
@@ -424,7 +490,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     min_conf_m = base_cfg.evaluation.stats.confirmatory_min_seeds_m
     if args.seeds < min_conf_m and not args.allow_dev_seeds:
         raise ValueError(
-            f"Confirmatory v3.2 study requires --seeds >= {min_conf_m} (got {args.seeds})."
+            f"Confirmatory v3.2.1 study requires --seeds >= {min_conf_m} (got {args.seeds})."
         )
 
     if args.cells.strip().upper() == "ALL":
@@ -435,11 +501,58 @@ def main(argv: Sequence[str] | None = None) -> int:
             if arm not in ALL_V32_ARMS:
                 raise ValueError(f"Unknown v3.2 arm '{arm}'. Valid: {ALL_V32_ARMS}")
 
+    repe_params: Dict[str, Any] = {}
+    for ps in base_cfg.attention_steering.plugins:
+        if ps.plugin in ("repe", "controls"):
+            repe_params = dict(ps.params)
+            break
+    repe_cfg = TwoStageRepEConfig(**repe_params) if repe_params else TwoStageRepEConfig()
+
+    steering_layers: List[int] = list(repe_cfg.steering_layers or [17, 18, 19])
+    gamma_action = float(repe_cfg.steering_strength_gamma)
+    pasta_omega = 1.0
+    max_dec_steps = repe_cfg.max_steered_decode_steps
+    layer_gain_norm: Literal["none", "sqrt", "linear"] = repe_cfg.layer_gain_normalization
+
+    if args.calibration_json is not None:
+        with open(args.calibration_json, "r", encoding="utf-8") as cfh:
+            cal_data = json.load(cfh)
+        cal_status = str(cal_data.get("calibration_status", "NO_VALID_DOSE"))
+        if cal_status == "NO_VALID_DOSE" and not args.allow_uncalibrated:
+            raise RuntimeError(
+                f"Aborting Tier-B v3.2.1 study: Gate 2 calibration at '{args.calibration_json}' "
+                "reported NO_VALID_DOSE. Fix steering calibration before running full M=30 sweeps."
+            )
+        if cal_data.get("steering_layers"):
+            steering_layers = [int(x) for x in cal_data["steering_layers"]]
+        if cal_data.get("recommended_action_gamma_star") is not None:
+            gamma_action = float(cal_data["recommended_action_gamma_star"])
+        if cal_data.get("recommended_pasta_omega_star") is not None:
+            pasta_omega = float(cal_data["recommended_pasta_omega_star"])
+        if "max_steered_decode_steps" in cal_data:
+            max_dec_steps = (
+                int(cal_data["max_steered_decode_steps"])
+                if cal_data["max_steered_decode_steps"] is not None
+                else None
+            )
+        if cal_data.get("layer_gain_normalization") in ("none", "sqrt", "linear"):
+            layer_gain_norm = cal_data["layer_gain_normalization"]
+
+    if args.gamma_action is not None:
+        gamma_action = float(args.gamma_action)
+    if args.pasta_omega is not None:
+        pasta_omega = float(args.pasta_omega)
+    if args.max_steered_decode_steps is not None:
+        max_dec_steps = int(args.max_steered_decode_steps)
+    if args.layer_gain_norm is not None:
+        layer_gain_norm = args.layer_gain_norm
+
+
     seed_list = [base_cfg.master_seed + m for m in range(args.seeds)]
     os.makedirs(args.output_dir, exist_ok=True)
 
     needs_llm = any(not a.startswith("BASE_") for a in selected_arms)
-    needs_eager = any("PASTA" in a for a in selected_arms)
+    needs_eager = bool(args.force_eager_pasta and any("PASTA" in a for a in selected_arms))
 
     model_cfg = base_cfg.models.params.model_copy(
         update={"attn_implementation": "eager" if needs_eager else "auto"}
@@ -452,31 +565,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     backend: Optional[WhiteBoxModelBackend] = None
     artifacts: Optional[DisjointRepEArtifacts] = None
-    steering_layers: List[int] = [15, 16, 17, 18, 19, 20, 21, 22]
-
-    for ps in base_cfg.attention_steering.plugins:
-        if ps.plugin in ("repe", "controls"):
-            if ps.params.get("steering_layers"):
-                steering_layers = [int(x) for x in ps.params["steering_layers"]]
-            break
 
     if needs_llm:
         backend = WhiteBoxModelBackend(config=model_cfg)
         print(
-            f"[v3.2 BOOT] Loading '{model_cfg.model_id}' "
-            f"(dtype={verdict.resolved_compute_dtype}, attn={verdict.resolved_attn_impl})...",
+            f"[v3.2.1 BOOT] Loading '{model_cfg.model_id}' "
+            f"(dtype={verdict.resolved_compute_dtype}, attn={verdict.resolved_attn_impl}) | "
+            f"Layers={steering_layers} | Gamma*={gamma_action} | Omega*={pasta_omega} | "
+            f"MaxDecSteps={max_dec_steps} | LayerNorm={layer_gain_norm}",
             flush=True,
         )
         backend.load(verdict)
         model, _ = backend.get_model_and_tokenizer()
         assert model is not None
         h_size = int(getattr(model.config, "hidden_size", 2048))
-        repe_params: Dict[str, Any] = {}
-        for ps in base_cfg.attention_steering.plugins:
-            if ps.plugin in ("repe", "controls"):
-                repe_params = dict(ps.params)
-                break
-        repe_cfg = TwoStageRepEConfig(**repe_params) if repe_params else TwoStageRepEConfig()
         artifacts = DisjointRepEArtifacts.load_from_pt(
             repe_cfg.probe_artifact_path,
             expected_model_id=model_cfg.model_id,
@@ -484,12 +586,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     outer_ctrl: Any = None
+    outer_gammas: List[float] = _build_calibrated_outer_gammas(gamma_action)
     if "C111_OUTER_RL" in selected_arms:
         try:
             from neuropolis.outer_rl.primal_dual_lyapunov import PrimalDualLyapunovController
 
             outer_ctrl = PrimalDualLyapunovController(
-                candidate_gammas=[0.0, 4.0, 6.0, 8.0, 10.0],
+                context_dim=4,
+                candidate_gammas=outer_gammas,
                 vector_key="action_reject",
             )
         except ImportError:
@@ -499,7 +603,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     for arm_id in selected_arms:
         ckpt_path = os.path.join(args.output_dir, f"checkpoint_{arm_id}.json")
         cached = _load_checkpoint_safely(ckpt_path)
-        print(f"\n[v3.2 EXEC] Arm {arm_id:<24} | M={len(seed_list)}", flush=True)
+        print(f"\n[v3.2.1 EXEC] Arm {arm_id:<24} | M={len(seed_list)}", flush=True)
         arm_results: List[EconomySeedClusterMetrics] = []
 
         for s_idx, s_val in enumerate(seed_list, start=1):
@@ -529,9 +633,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     backend,
                     artifacts,
                     steering_layers=steering_layers,
-                    gamma_action=float(args.gamma_action),
+                    gamma_action=gamma_action,
                     gamma_appraisal=float(args.gamma_appraisal),
-                    pasta_omega=float(args.pasta_omega),
+                    pasta_omega=pasta_omega,
+                    max_steered_decode_steps=max_dec_steps,
+                    layer_gain_normalization=layer_gain_norm,
+                    force_eager_pasta=bool(args.force_eager_pasta),
                     trials_per_bin=int(args.trials_per_bin),
                     batch_size=int(args.batch_size),
                     outer_controller=(outer_ctrl if arm_id == "C111_OUTER_RL" else None),
@@ -549,7 +656,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 torch.cuda.empty_cache()
             if s_idx == 1 or s_idx % 5 == 0 or s_idx == len(seed_list):
                 print(
-                    f"            Seed {s_idx:02d}/{len(seed_list)} ({time.time() - t_s:4.1f}s) | "
+                    f"              Seed {s_idx:02d}/{len(seed_list)} ({time.time() - t_s:4.1f}s) | "
                     f"Valid={sc.json_valid_rate:.0%} | Bins={sc.bargaining_bin_accept_rates}",
                     flush=True,
                 )
@@ -597,12 +704,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         verdict,
         results_status=("CONFIRMATORY_EXECUTED" if min_m >= min_conf_m else "EXPLORATORY_OR_DEV"),
         extra={
-            "benchmark_protocol": "TierB_v32_Action_vs_Appraisal_vs_PASTA_vs_OuterRL",
+            "benchmark_protocol": "TierB_v321_Action_vs_Appraisal_vs_PASTA_vs_OuterRL",
             "selected_arms": list(clusters_by_arm.keys()),
             "steering_layers": steering_layers,
-            "gamma_action": float(args.gamma_action),
+            "gamma_action": gamma_action,
             "gamma_appraisal": float(args.gamma_appraisal),
-            "pasta_omega": float(args.pasta_omega),
+            "pasta_omega": pasta_omega,
+            "max_steered_decode_steps": max_dec_steps,
+            "layer_gain_normalization": layer_gain_norm,
+            "outer_rl_candidate_gammas": outer_gammas,
             "peak_vram_gib": peak_vram,
             "wall_clock_seconds": round(time.time() - t0, 2),
         },
@@ -628,9 +738,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dump(full_report, rf, indent=2, allow_nan=False)
     csv_path = _export_merged_benchmark_csv(cell_reports, args.output_dir)
 
-    print(f"\n[v3.2 SAVED] Report: {rep_path}")
-    print(f"[v3.2 SAVED] CSV:    {csv_path}")
-    print(f"[v3.2 DONE]  PeakVRAM={peak_vram:.2f} GiB | Elapsed={time.time() - t0:.1f}s", flush=True)
+    print(f"\n[v3.2.1 SAVED] Report: {rep_path}")
+    print(f"[v3.2.1 SAVED] CSV:    {csv_path}")
+    print(f"[v3.2.1 DONE]  PeakVRAM={peak_vram:.2f} GiB | Elapsed={time.time() - t0:.1f}s", flush=True)
 
     if args.generate_figures:
         generate_all_publication_artifacts(

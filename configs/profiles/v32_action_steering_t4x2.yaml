@@ -1,10 +1,11 @@
 # ==============================================================================
-# PROFILE: NEUROPOLIS v3.2 — MULTI-LAYER ACTION-REJECTION & DYNAMIC PASTA (T4 x2)
-# Decouples Layer-17 endogenous appraisal sensor (`lambda_t`) from multi-layer
-# Stage-2 decision-token action-rejection actuator (`v_action_reject`, L15..L22).
+# PROFILE: NEUROPOLIS v3.2.1 — SURGICAL ACTION-REJECTION & DYNAMIC PASTA (T4 x2)
+# Decouples Layer-17 endogenous appraisal sensor (`lambda_t`) from compact 3-layer
+# Stage-2 decision-prefix action-rejection actuator (`v_action_reject`, L17..L19)
+# with sqrt layer normalization and 6-token decode window protecting JSON syntax.
 # ==============================================================================
 
-experiment_id: "neuropolis-v32-action-steering-cda"
+experiment_id: "neuropolis-v321-action-steering-cda"
 profile_name: "v32_action_steering_t4x2"
 master_seed: 2001
 num_agents: 12
@@ -40,10 +41,12 @@ attention_steering:
         mode: "ACTION_REJECT"
         concept_name: "perceived_inequity"
         target_layer: 17
-        steering_layers: [15, 16, 17, 18, 19, 20, 21, 22]
+        steering_layers: [17, 18, 19]
         vector_key: "action_reject"
         decision_token_only: true
-        steering_strength_gamma: 6.0
+        max_steered_decode_steps: 6
+        layer_gain_normalization: "sqrt"
+        steering_strength_gamma: 2.0
         probe_pooling: "early_appraisal_cot"
         appraisal_window_tokens: 20
         include_prefill_last: false

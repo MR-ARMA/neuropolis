@@ -71,7 +71,9 @@ class ExogenousWindfallMPCProbe:
 
         for aid, _ in living_agents:
             treat_eng.game_master.ledger.transfer_treasury_to_household(aid, eff_windfall)
+            treat_eng.game_master._refresh_stress(aid)
         treat_eng.game_master.audit_and_assert_sfc(start_tick)
+
 
         living_agents.sort(key=lambda pair: pair[1])
         return ActiveWindfallShadowState(

@@ -380,6 +380,8 @@ class TwoStageRepEConfig(StrictContract):
         "adjacent",
     ] = "appraisal"
     decision_token_only: bool = True
+    max_steered_decode_steps: Optional[int] = Field(default=6, ge=0)
+    layer_gain_normalization: Literal["none", "sqrt", "linear"] = "sqrt"
     steering_strength_gamma: float = Field(default=12.0, ge=-30.0, le=30.0)
     probe_pooling: Literal["early_appraisal_cot", "mean_cot", "last_cot_token"] = (
         "early_appraisal_cot"
@@ -393,6 +395,7 @@ class TwoStageRepEConfig(StrictContract):
     probe_artifact_path: str = "artifacts/probes/inequity_probe_7b_l17.pt"
     min_contrastive_pairs: int = Field(default=240, ge=20)
     force_attach_zero_gamma: bool = False
+
 
 
 class ProbeGateMeasurement(StrictContract):

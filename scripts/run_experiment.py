@@ -135,9 +135,15 @@ def _build_steering_for_cell(
     repe_params["mode"] = cell_cfg.factorial_cell.repe_mode.value
     repe_cfg = TwoStageRepEConfig(**repe_params)
 
-    if cell_cfg.factorial_cell.repe_mode == RepEMode.ENDOGENOUS_PROBE_GATED:
+    if cell_cfg.factorial_cell.repe_mode in (
+        RepEMode.ENDOGENOUS_PROBE_GATED,
+        RepEMode.ACTION_REJECT,
+        RepEMode.ACTION_REJECT_ORTH,
+        RepEMode.OUTER_POLICY_CONTROLLED,
+    ):
         return EndogenousRepEPlugin(config=repe_cfg, artifacts=artifacts, seed=economy_seed)
     return RepEControlPlugin(config=repe_cfg, artifacts=artifacts, seed=economy_seed)
+
 
 
 def execute_single_economy_seed(
@@ -369,9 +375,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     all_specs = build_full_factorial_and_control_specs()
-    cells_arg = args.cells.strip().upper()
-    if cells_arg == "ALL":
-        selected_cell_ids = [
+    alias_map: Dict[str, List[str]] = {
+        "ALL": [
             "BASE_ZERO_INTELLIGENCE",
             "BASE_CLOSED_FORM",
             "C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111",
@@ -379,18 +384,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             "CTRL_ADJACENT_CONCEPT",
             "CTRL_SIGN_FLIP",
             "CTRL_SHUFFLED_LAMBDA",
-        ]
-    elif cells_arg == "FACTORIAL_8":
-        selected_cell_ids = ["C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111"]
-    elif cells_arg == "BASELINES":
-        selected_cell_ids = ["BASE_ZERO_INTELLIGENCE", "BASE_CLOSED_FORM"]
-    else:
-        selected_cell_ids = [c.strip() for c in args.cells.split(",") if c.strip()]
-        for cid in selected_cell_ids:
+        ],
+        "FACTORIAL_8": ["C000", "C100", "C010", "C001", "C110", "C101", "C011", "C111"],
+        "BASELINES": ["BASE_ZERO_INTELLIGENCE", "BASE_CLOSED_FORM"],
+    }
+    selected_cell_ids: List[str] = []
+    for raw_tok in (c.strip() for c in args.cells.split(",") if c.strip()):
+        expanded = alias_map.get(raw_tok.upper(), [raw_tok])
+        for cid in expanded:
             if cid not in all_specs:
                 raise ValueError(
                     f"Unknown cell_id '{cid}'. Valid options: {sorted(all_specs.keys())}"
                 )
+            if cid not in selected_cell_ids:
+                selected_cell_ids.append(cid)
+
+
 
     seed_list = [base_cfg.master_seed + m for m in range(args.seeds)]
     os.makedirs(args.output_dir, exist_ok=True)

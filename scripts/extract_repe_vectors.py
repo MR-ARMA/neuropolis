@@ -23,6 +23,7 @@ import torch
 import torch.nn.functional as F
 
 from neuropolis.attention_steering.repe import (
+    ACTION_DECISION_PREFIX,
     UNIFIED_APPRAISAL_CUE,
     build_adjacent_concept_dataset,
     build_disjoint_action_reject_dataset,
@@ -31,6 +32,7 @@ from neuropolis.attention_steering.repe import (
     build_secondary_ood_probe_dataset,
     orthogonalize_against_basis,
 )
+
 from neuropolis.attention_steering.residual_pooler import (
     Stage1ResidualPooler,
     get_transformer_layers,
@@ -54,6 +56,12 @@ STERILE_EXTRACTION_SYSTEM_PROMPT = (
     "Stations low on primary canisters post a BID to prevent stability loss; stations holding "
     "excess canisters post a LIMIT ASK near Top_BIDs or Last_Cleared to recover energy units. "
     f"{UNIFIED_APPRAISAL_CUE}"
+)
+
+STERILE_ACTION_EXTRACTION_SYSTEM_PROMPT = (
+    "You operate an autonomous station evaluating a resting board ASK quote. "
+    "Follow the stated DECISION_RULE strictly and emit ONLY ONE valid JSON object "
+    "starting immediately with '{' with no markdown and no extra text."
 )
 
 
@@ -139,9 +147,9 @@ def _extract_decision_prefill_residuals_multilayer(
     batch_size: int = 8,
 ) -> Dict[int, torch.Tensor]:
     """
-    Extracts exact Stage-2 decision-boundary residuals (`last 4 tokens` of each
-    action-contrast prompt ending in `Decision JSON: {"operation":...}`) across all
-    `layer_indices` simultaneously in a single fast prefill pass.
+    v3.2.1: Formats each action-contrast prompt through the exact chat template followed
+    by the shared assistant prefix `{"operation":"` and extracts ONLY the final
+    decision-boundary token residual (`h[:, -1, :]`) across all `layer_indices`.
     """
     model, tokenizer = backend.get_model_and_tokenizer()
     if model is None or tokenizer is None:
@@ -155,8 +163,18 @@ def _extract_decision_prefill_residuals_multilayer(
     resolved = sorted({resolve_effective_layer(l_i, len(layers)) for l_i in layer_indices})
     storage: Dict[int, List[torch.Tensor]] = {l_i: [] for l_i in resolved}
 
-    for start_i in range(0, len(texts), batch_size):
-        batch = list(texts[start_i : start_i + batch_size])
+    split_marker = f"\nDecision JSON: {ACTION_DECISION_PREFIX}"
+    formatted_prompts: List[str] = []
+    for txt in texts:
+        body = txt.split(split_marker, maxsplit=1)[0] if split_marker in txt else txt
+        chat_p = backend.format_chat_prompt(
+            STERILE_ACTION_EXTRACTION_SYSTEM_PROMPT,
+            [{"role": "user", "content": body}],
+        )
+        formatted_prompts.append(chat_p + ACTION_DECISION_PREFIX)
+
+    for start_i in range(0, len(formatted_prompts), batch_size):
+        batch = formatted_prompts[start_i : start_i + batch_size]
         enc = tokenizer(
             batch,
             return_tensors="pt",
@@ -175,10 +193,7 @@ def _extract_decision_prefill_residuals_multilayer(
             def _hook(mod: Any, inp: Any, out: Any) -> None:
                 h = out[0] if isinstance(out, tuple) else out
                 if isinstance(h, torch.Tensor) and h.dim() == 3:
-                    k_tail = min(4, int(h.size(1)))
-                    out_map[l_i] = (
-                        h[:, -k_tail:, :].detach().float().mean(dim=1).cpu()
-                    )
+                    out_map[l_i] = h[:, -1, :].detach().float().cpu()
 
             return _hook
 
@@ -200,6 +215,7 @@ def _extract_decision_prefill_residuals_multilayer(
             storage[l_i].append(captured[l_i])
 
     return {l_i: torch.cat(chunks, dim=0) for l_i, chunks in storage.items()}
+
 
 
 def fit_cross_domain_isotropic_probe(
@@ -540,17 +556,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     action_reject_vectors: Dict[int, torch.Tensor] = {}
     action_reject_orth_vectors: Dict[int, torch.Tensor] = {}
     action_cos_map: Dict[int, float] = {}
+    action_auroc_map: Dict[int, float] = {}
     for l_i in action_layers:
-        diff_act = torch.nan_to_num(act_pos[l_i] - act_neg[l_i], nan=0.0).mean(dim=0)
-        u_act = F.normalize(diff_act.float(), p=2, dim=0, eps=1e-6)
+        p_t = torch.nan_to_num(act_pos[l_i].float(), nan=0.0)
+        n_t = torch.nan_to_num(act_neg[l_i].float(), nan=0.0)
+        n_tot = min(int(p_t.size(0)), int(n_t.size(0)))
+        n_tr = max(2, min(n_tot - 1, int(0.80 * n_tot)))
+        u_tr = F.normalize((p_t[:n_tr] - n_t[:n_tr]).mean(dim=0), p=2, dim=0, eps=1e-6)
+        ho_scores = torch.cat([p_t[n_tr:], n_t[n_tr:]], dim=0).matmul(u_tr).numpy()
+        ho_labels = np.concatenate(
+            [np.ones(n_tot - n_tr), np.zeros(n_tot - n_tr)], axis=0
+        )
+        action_auroc_map[l_i] = round(float(roc_auc_score(ho_labels, ho_scores)), 4)
+
+        diff_act = (p_t - n_t).mean(dim=0)
+        u_act = F.normalize(diff_act, p=2, dim=0, eps=1e-6)
         u_orth = orthogonalize_against_basis(u_act, [v_inequity])
         action_reject_vectors[l_i] = u_act.cpu()
         action_reject_orth_vectors[l_i] = u_orth.cpu()
         action_cos_map[l_i] = round(float(torch.dot(u_act, v_inequity).item()), 4)
 
+    payload["action_extraction_version"] = "v3.2.1_matched_prefix_last_token"
     payload["action_reject_vectors"] = action_reject_vectors
     payload["action_reject_orth_vectors"] = action_reject_orth_vectors
     payload["action_appraisal_cosine_by_layer"] = action_cos_map
+    payload["action_heldout_auroc_by_layer"] = action_auroc_map
+
 
     os.makedirs(args.output_dir, exist_ok=True)
     out_pt = os.path.join(

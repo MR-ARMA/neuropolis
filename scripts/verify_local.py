@@ -48,7 +48,9 @@ def _verify_yaml_configs() -> bool:
         None,
         REPO_ROOT / "configs" / "profiles" / "local_rtx3050.yaml",
         REPO_ROOT / "configs" / "profiles" / "cloud_kaggle_t4x2.yaml",
+        REPO_ROOT / "configs" / "profiles" / "v32_action_steering_t4x2.yaml",
     ]
+
     for prof in profiles:
         tag = prof.name if prof is not None else "master_config.yaml"
         try:

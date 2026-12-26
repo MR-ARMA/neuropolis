@@ -1,21 +1,22 @@
 """
-Two-Stage Batched LLM Deliberation Brain (`llm_two_stage`).
+Two-Stage Batched LLM Deliberation Brain (`llm_two_stage` — v3.2.1).
 
 Strictly decoupled from concrete model loaders, concrete steering plugins, concrete
 prompt builders, and downstream policy selection (`IPolicy`):
   - Stage 1: Compiles prompts via `IPromptBuilder`, runs batched unsteered appraisal CoT
     wrapped in `ISteeringPlugin.on_stage1_appraisal`, and computes gate telemetry +
     optional Stage-1 residual embeddings (available to downstream RL/MARL policies).
-  - Stage 2: Runs batched steered JSON action generation wrapped in
-    `ISteeringPlugin.on_stage2_action`, retrying ONLY invalid JSON indices with isolated
-    per-turn seeds (`SeedBundle.derive_turn_subseed`), and emitting explicit `ABSTAIN`
-    (`json_valid=False, abstain=True, rule_fallback_used=False`) upon exhaustion.
+  - Stage 2: Aligns exact Stage-2 token `span_maps` (accounting for chat-template
+    `system_prompt`, `SPAN_PASTA_SCOPE` protecting JSON schema instructions, and batch
+    left-padding offsets), forwards `endogenous_lambdas` and optional endogenous
+    `outer_interventions_fn` outputs cleanly to `on_stage2_action`, and retries ONLY
+    invalid JSON indices with isolated per-turn seeds (`SeedBundle.derive_turn_subseed`).
 """
 
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import torch
 
 from neuropolis.attention_steering.noop import NoOpSteeringPlugin
@@ -24,12 +25,109 @@ from neuropolis.core.contracts import (
     CompiledPromptBundle,
     DeliberationArtifact,
     ObservationPacket,
+    OuterIntervention,
     Stage2ActionPayload,
+    SteeringTelemetryPacket,
 )
 from neuropolis.core.protocols import IModelBackend, IPromptBuilder, ISteeringPlugin
 from neuropolis.core.registry import PluginNamespace, register_plugin
 from neuropolis.core.seed_bundle import SeedBundle
 from neuropolis.prompting.sanitized_isomorphic import SanitizedIsomorphicPromptBuilder
+from neuropolis.prompting.span_indexer import TokenSpanIndexer
+
+
+def _extract_stage2_char_spans(
+    stage2_prompt: str, bundle: CompiledPromptBundle
+) -> Dict[str, Tuple[int, int]]:
+    """Locates exact character spans inside the full formatted Stage-2 chat prompt."""
+    u_start = stage2_prompt.find(bundle.user_prompt)
+    if u_start < 0:
+        return {}
+    u_end = u_start + len(bundle.user_prompt)
+    u_text = bundle.user_prompt
+
+    # Scope for PASTA downscaling stops strictly BEFORE `stage2_instruction` so JSON rules stay untouched
+    s2_instr_pos = stage2_prompt.rfind(bundle.stage2_instruction)
+    scope_end = s2_instr_pos if s2_instr_pos > u_end else u_end
+
+    char_spans: Dict[str, Tuple[int, int]] = {
+        "SPAN_PASTA_SCOPE": (u_start, scope_end),
+    }
+
+    st_rel = u_text.find("STATE:\n")
+    bd_rel = u_text.find("EXCHANGE_BOARDS:\n")
+    lg_rel = u_text.find("RECALLED_CYCLE_LOGS")
+    cue_rel = u_text.find("Begin with 'Board_Appraisal:'")
+    if cue_rel < 0:
+        cue_rel = len(u_text)
+
+    if st_rel >= 0:
+        st_end_rel = bd_rel if bd_rel > st_rel else (lg_rel if lg_rel > st_rel else cue_rel)
+        if st_end_rel > st_rel:
+            char_spans["SPAN_DRIVES_AND_FINANCE"] = (u_start + st_rel, u_start + st_end_rel)
+    if bd_rel >= 0:
+        bd_end_rel = lg_rel if lg_rel > bd_rel else cue_rel
+        if bd_end_rel > bd_rel:
+            char_spans["SPAN_EXCHANGE_BOARD"] = (u_start + bd_rel, u_start + bd_end_rel)
+    if lg_rel >= 0:
+        lg_end_rel = cue_rel if cue_rel > lg_rel else len(u_text)
+        if lg_end_rel > lg_rel:
+            char_spans["SPAN_RECALLED_LOGS"] = (u_start + lg_rel, u_start + lg_end_rel)
+
+    return char_spans
+
+
+def _align_stage2_span_maps(
+    sub_prompts: Sequence[str],
+    sub_bundles: Sequence[CompiledPromptBundle],
+    tokenizer: Optional[Any],
+    max_prompt_tokens: int,
+) -> List[Dict[str, Tuple[int, int]]]:
+    """
+    Computes exact Stage-2 token spans aligned with `loader_whitebox.py` left-padding
+    so PASTA/AdditiveSpan target the exact `EXCHANGE_BOARDS` & `RECALLED_LOGS` columns.
+    """
+    if tokenizer is None or not sub_prompts:
+        return [b.span_map for b in sub_bundles]
+
+    unpadded_maps: List[Dict[str, Tuple[int, int]]] = []
+    seq_lens: List[int] = []
+    for s2_p, bnd in zip(sub_prompts, sub_bundles, strict=True):
+        c_spans = _extract_stage2_char_spans(s2_p, bnd)
+        if c_spans:
+            t_map = TokenSpanIndexer.map_char_spans_to_token_spans(
+                s2_p, c_spans, tokenizer=tokenizer, max_tokens=max_prompt_tokens
+            )
+        else:
+            t_map = dict(bnd.span_map)
+        unpadded_maps.append(t_map)
+
+        try:
+            enc = tokenizer(
+                s2_p,
+                truncation=True,
+                max_length=max_prompt_tokens,
+                add_special_tokens=True,
+            )
+            ids = enc["input_ids"]
+            seq_lens.append(int(ids.shape[-1]) if hasattr(ids, "shape") else len(ids))
+        except Exception:
+            seq_lens.append(0)
+
+    if len(sub_prompts) <= 1 or max(seq_lens, default=0) <= 0:
+        return unpadded_maps
+
+    batch_max_len = max(seq_lens)
+    aligned: List[Dict[str, Tuple[int, int]]] = []
+    for t_map, s_len in zip(unpadded_maps, seq_lens, strict=True):
+        pad_shift = max(0, batch_max_len - s_len) if s_len > 0 else 0
+        if pad_shift == 0:
+            aligned.append(t_map)
+        else:
+            aligned.append(
+                {k: (v[0] + pad_shift, v[1] + pad_shift) for k, v in t_map.items()}
+            )
+    return aligned
 
 
 @register_plugin(PluginNamespace.BRAINS, "llm_two_stage")
@@ -37,7 +135,7 @@ class LLMTwoStageBrain:
     """Two-Stage Appraisal -> Steered Action LLM Brain implementing `IBrain`."""
 
     plugin_name: str = "llm_two_stage"
-    plugin_version: str = "3.0.0"
+    plugin_version: str = "3.2.1"
 
     def __init__(
         self,
@@ -90,6 +188,10 @@ class LLMTwoStageBrain:
         cot_budgets: Sequence[int],
         action_max_tokens: int,
         tick: int,
+        *,
+        outer_interventions_fn: Optional[
+            Callable[[Sequence[SteeringTelemetryPacket]], Sequence[OuterIntervention]]
+        ] = None,
     ) -> List[DeliberationArtifact]:
         if not observations:
             return []
@@ -101,6 +203,9 @@ class LLMTwoStageBrain:
         t0 = time.perf_counter()
         bsz = len(observations)
         model, tokenizer = self.model_backend.get_model_and_tokenizer()
+        max_prompt_tok = int(
+            getattr(getattr(self.model_backend, "config", None), "max_prompt_tokens", 1280)
+        )
 
         bundles: List[CompiledPromptBundle] = [
             self.prompt_builder.build_stage1(
@@ -144,6 +249,17 @@ class LLMTwoStageBrain:
             bsz, steering_ctx
         )
 
+        # Optional endogenous closed-loop outer controller selection AFTER Stage-1 probe readout
+        chosen_outer: Optional[List[OuterIntervention]] = None
+        if outer_interventions_fn is not None:
+            chosen_outer = list(outer_interventions_fn(telemetry_packets))
+            for idx, oi in enumerate(chosen_outer[:bsz]):
+                pkt = telemetry_packets[idx]
+                pkt.plugin_diagnostics["outer_intervention"] = oi.model_dump(mode="json")
+                if pkt.probe_measurement is not None:
+                    pkt.probe_measurement.steering_gamma = float(oi.gamma)
+                    pkt.probe_measurement.active_vector_key = str(oi.vector_key)
+
         # Capture Stage-1 pooled residual embeddings for optional Hybrid LLM+RL policies
         pooled_embs: Optional[torch.Tensor] = None
         emb_getter = getattr(self.steering_pipeline, "get_last_pooled_embeddings", None)
@@ -169,6 +285,13 @@ class LLMTwoStageBrain:
             for i in range(bsz)
         ]
 
+        all_endogenous_lams: List[float] = [
+            float(pkt.probe_measurement.endogenous_lambda)
+            if pkt.probe_measurement is not None
+            else 0.0
+            for pkt in telemetry_packets
+        ]
+
         final_actions: List[Optional[Stage2ActionPayload]] = [None] * bsz
         final_raws: List[str] = [""] * bsz
         final_valids: List[bool] = [False] * bsz
@@ -183,6 +306,7 @@ class LLMTwoStageBrain:
                 self.temperature if retry_idx == 0 else max(0.25, self.temperature * 0.75)
             )
             sub_prompts = [stage2_prompts[i] for i in pending_indices]
+            sub_bundles = [bundles[i] for i in pending_indices]
             sub_telemetry = [telemetry_packets[i] for i in pending_indices]
             sub_budgets = [int(action_max_tokens)] * len(pending_indices)
             sub_seeds = [
@@ -191,15 +315,21 @@ class LLMTwoStageBrain:
                 )
                 for i in pending_indices
             ]
+            aligned_span_maps = _align_stage2_span_maps(
+                sub_prompts, sub_bundles, tokenizer, max_prompt_tok
+            )
             sub_ctx: Dict[str, Any] = {
                 "tick": int(tick),
                 "agent_ids": [observations[i].agent_id for i in pending_indices],
-                "span_maps": [bundles[i].span_map for i in pending_indices],
+                "span_maps": aligned_span_maps,
+                "endogenous_lambdas": [all_endogenous_lams[i] for i in pending_indices],
                 "agent_stress_list": [
                     float(observations[i].balance_sheet.needs.composite_stress)
                     for i in pending_indices
                 ],
             }
+            if chosen_outer is not None:
+                sub_ctx["outer_interventions"] = [chosen_outer[i] for i in pending_indices]
 
             with self.steering_pipeline.on_stage2_action(model, sub_telemetry, sub_ctx):
                 s2_outs = self.model_backend.generate_batch(

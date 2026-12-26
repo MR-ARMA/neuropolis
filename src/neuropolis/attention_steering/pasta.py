@@ -1,19 +1,16 @@
 """
 PASTA — Post-hoc Attention Steering (Zhang et al., 2023 [VERIFY]) Plugin (`pasta`).
 
-Implements exact head-specific PASTA renormalization across selected heads `(l, h)`:
-    A_pasta[t, s] = (m[t, s] * A[t, s]) / sum_k (m[t, k] * A[t, k])
-    where m[t, s] = 1 if s in S_focus else alpha_downscale in (0, 1].
-
-Uses the exact pre-softmax mathematical identity `z'[t, s] = z[t, s] + ln(m[t, s])`,
-guaranteeing machine-precision parity (`< 1e-5`) with manual post-softmax renormalization
-while remaining 100% compatible with HF Qwen2/Llama/Mistral KV-cache decode.
-
-Dual Execution Modes:
-  - `execution_mode="live_steer"`: actively steers attention on target heads/layers.
-  - `execution_mode="mask_probe_only"`: ZERO live logit mutation (bit-identical to `NoOp`),
-    while computing and logging the exact counterfactual PASTA attention-mass shift for
-    experimental inspection.
+v3.2.1 Upgrades:
+  - Scope-aware JSON syntax protection: when `SPAN_PASTA_SCOPE` is present in a row's
+    `span_map`, downscaling `ln(alpha)` is applied STRICTLY inside `SPAN_PASTA_SCOPE`
+    (outside `target_spans`), leaving BOS, `system_prompt`, `stage2_instruction` JSON
+    schema, and newly generated JSON tokens 100% untouched (`0.0` bias).
+  - Float16 underflow guard: never adds negative `log(alpha)` onto masked `-min_dtype`
+    entries (preventing `-65504 + log(alpha) -> -inf` overflow on Tesla T4).
+  - SDPA-compatible `live_steer`: supports `require_eager_for_live_steer=False` so
+    `Qwen2.5-7B` avoids `eager` float16 attention instability on Turing GPUs while
+    `mask_probe_only` continues requiring `eager` for `output_attentions=True`.
 """
 
 from __future__ import annotations
@@ -48,7 +45,6 @@ def compute_manual_pasta_renormalization(
     """
     probs = attn_probs.detach().float().clone()
     alpha = max(1e-6, min(1.0, float(alpha_downscale)))
-    # m_vec: 1.0 on focus keys, alpha on non-focus keys
     m_vec = torch.where(
         focus_mask_1d.to(probs.device),
         torch.ones_like(focus_mask_1d, dtype=torch.float32, device=probs.device),
@@ -67,12 +63,36 @@ def compute_manual_pasta_renormalization(
     return probs
 
 
+def _resolve_named_span_per_row(
+    context: Dict[str, Any],
+    span_name: str,
+    batch_size: int,
+) -> List[Optional[Tuple[int, int]]]:
+    raw_maps = context.get("span_maps")
+    if not raw_maps:
+        single_map = context.get("span_map")
+        if isinstance(single_map, dict):
+            raw_maps = [single_map] * batch_size
+        else:
+            return [None] * batch_size
+
+    out: List[Optional[Tuple[int, int]]] = []
+    for row_i in range(batch_size):
+        smap = raw_maps[row_i] if row_i < len(raw_maps) else raw_maps[-1]
+        val = smap.get(span_name) if isinstance(smap, dict) else None
+        if val is not None and len(val) == 2:
+            out.append((int(val[0]), int(val[1])))
+        else:
+            out.append(None)
+    return out
+
+
 @register_plugin(PluginNamespace.ATTENTION_STEERING, "pasta")
 class PASTASteeringPlugin:
     """Drop-in PASTA attention steering & read-only mask probe plugin (`ISteeringPlugin`)."""
 
     plugin_name: str = "pasta"
-    plugin_version: str = "3.0.0"
+    plugin_version: str = "3.2.1"
     requires_whitebox: bool = True
     requires_eager_attention: bool = True
 
@@ -83,6 +103,8 @@ class PASTASteeringPlugin:
         target_layers: Optional[Sequence[int]] = None,
         target_heads: Optional[Sequence[int]] = None,
         preserve_bos_sink: bool = False,
+        restrict_to_scope_span: bool = True,
+        require_eager_for_live_steer: bool = True,
         execution_mode: str = "live_steer",
         **params: Any,
     ) -> None:
@@ -95,14 +117,18 @@ class PASTASteeringPlugin:
             [int(x) for x in target_heads] if target_heads is not None else None
         )
         self.preserve_bos_sink: bool = bool(preserve_bos_sink)
+        self.restrict_to_scope_span: bool = bool(restrict_to_scope_span)
         self.execution_mode: str = str(execution_mode)
+        self.requires_eager_attention: bool = (
+            self.execution_mode == "mask_probe_only" or bool(require_eager_for_live_steer)
+        )
         self.extra_params: Dict[str, Any] = dict(params)
         self._probe_diagnostics: Dict[str, float] = {}
 
     def _resolve_alpha_per_row(
         self, batch_size: int, context: Dict[str, Any]
     ) -> List[float]:
-        """Hook overridden by `DynamicPASTASteeringPlugin` for stress-coupled downscaling."""
+        """Hook overridden by `DynamicPASTASteeringPlugin` for stress/lambda/outer-RL downscaling."""
         return [self.alpha_downscale] * batch_size
 
     def _resolve_target_layers(self, num_layers: int) -> List[int]:
@@ -165,7 +191,6 @@ class PASTASteeringPlugin:
         handles: List[Any] = []
 
         if self.execution_mode == "mask_probe_only":
-            # Read-only counterfactual mask inspection: ZERO mutation to live forward pass!
             unsteered_masses: List[float] = []
             counterfactual_masses: List[float] = []
 
@@ -237,13 +262,14 @@ class PASTASteeringPlugin:
                     }
             return
 
-        # LIVE STEER MODE: exact pre-softmax ln(alpha) head-specific mask injection
+        # LIVE STEER MODE: exact pre-softmax ln(alpha) mask injection (SDPA & Eager safe)
         def _make_live_pre_hook(l_idx: int, num_heads: int) -> Any:
             sel_heads = (
                 [h for h in self.target_heads if 0 <= h < num_heads]
                 if self.target_heads is not None
                 else list(range(num_heads))
             )
+            all_heads_uniform = self.target_heads is None or len(sel_heads) == num_heads
 
             def _pre_hook(
                 mod: Any, args: Tuple[Any, ...], kwargs: Dict[str, Any]
@@ -262,21 +288,36 @@ class PASTASteeringPlugin:
                 if not any(intervals_per_row):
                     return None
 
+                scope_per_row = (
+                    _resolve_named_span_per_row(context, "SPAN_PASTA_SCOPE", bsz)
+                    if self.restrict_to_scope_span
+                    else [None] * bsz
+                )
+                sink_per_row = _resolve_named_span_per_row(context, "SPAN_SINK", bsz)
+
                 attn_mask = kwargs.get("attention_mask")
                 kv_len = infer_kv_seq_len(kwargs, l_idx, q_len, attn_mask)
                 if attn_mask is None:
                     base_mask = build_base_causal_mask_4d(
                         bsz, q_len, kv_len, hidden.device, hidden.dtype
                     )
+                elif attn_mask.dtype == torch.bool:
+                    min_val_h = torch.finfo(hidden.dtype).min
+                    base_mask = torch.zeros(
+                        attn_mask.shape, device=attn_mask.device, dtype=hidden.dtype
+                    ).masked_fill(~attn_mask, min_val_h)
                 else:
                     base_mask = attn_mask
 
-                # Build head-specific log-downscale tensor `[B, num_heads, 1, kv_len]`
+                mask_kv_len = int(base_mask.size(-1))
+                eff_kv_len = mask_kv_len if mask_kv_len > 0 else kv_len
+                head_dim_bias = 1 if all_heads_uniform else num_heads
                 log_bias = torch.zeros(
-                    (bsz, num_heads, 1, kv_len),
-                    device=hidden.device,
+                    (bsz, head_dim_bias, 1, eff_kv_len),
+                    device=base_mask.device,
                     dtype=base_mask.dtype,
                 )
+
                 for row_i, row_spans in enumerate(intervals_per_row):
                     if not row_spans:
                         continue
@@ -284,24 +325,59 @@ class PASTASteeringPlugin:
                     if abs(alpha_i - 1.0) <= 1e-8:
                         continue
                     log_alpha = math.log(alpha_i)
-                    row_vec = torch.full(
-                        (kv_len,),
-                        log_alpha,
-                        device=hidden.device,
-                        dtype=base_mask.dtype,
-                    )
-                    if self.preserve_bos_sink and kv_len > 0:
-                        row_vec[0] = 0.0
+
+                    scope_span = scope_per_row[row_i]
+                    if scope_span is not None:
+                        # Protect system_prompt, stage2 JSON schema, and generated JSON tokens!
+                        row_vec = torch.zeros(
+                            (eff_kv_len,),
+                            device=base_mask.device,
+                            dtype=base_mask.dtype,
+                        )
+                        sc_lo = max(0, min(eff_kv_len, scope_span[0]))
+                        sc_hi = max(sc_lo, min(eff_kv_len, scope_span[1]))
+                        if sc_hi > sc_lo:
+                            row_vec[sc_lo:sc_hi] = log_alpha
+                    else:
+                        row_vec = torch.full(
+                            (eff_kv_len,),
+                            log_alpha,
+                            device=base_mask.device,
+                            dtype=base_mask.dtype,
+                        )
+
+                    if self.preserve_bos_sink and eff_kv_len > 0:
+                        sink_span = sink_per_row[row_i]
+                        if sink_span is not None:
+                            sk_lo = max(0, min(eff_kv_len, sink_span[0]))
+                            sk_hi = max(sk_lo, min(eff_kv_len, sink_span[1]))
+                            if sk_hi > sk_lo:
+                                row_vec[sk_lo:sk_hi] = 0.0
+                        else:
+                            row_vec[0] = 0.0
+
                     for s_lo, s_hi in row_spans:
-                        lo = max(0, min(kv_len, s_lo))
-                        hi = max(lo, min(kv_len, s_hi))
+                        lo = max(0, min(eff_kv_len, s_lo))
+                        hi = max(lo, min(eff_kv_len, s_hi))
                         if hi > lo:
                             row_vec[lo:hi] = 0.0
-                    for h_idx in sel_heads:
-                        log_bias[row_i, h_idx, 0, :] = row_vec
+
+                    if all_heads_uniform:
+                        log_bias[row_i, 0, 0, :] = row_vec
+                    else:
+                        for h_idx in sel_heads:
+                            log_bias[row_i, h_idx, 0, :] = row_vec
+
+                # Guard against float16 `-65504 + log(alpha) -> -inf` overflow on masked keys
+                min_val = torch.finfo(base_mask.dtype).min
+                combined_mask = torch.where(
+                    base_mask <= (min_val * 0.5),
+                    base_mask,
+                    base_mask + log_bias,
+                )
 
                 new_kwargs = dict(kwargs)
-                new_kwargs["attention_mask"] = base_mask + log_bias
+                new_kwargs["attention_mask"] = combined_mask
                 return (args, new_kwargs)
 
             return _pre_hook
@@ -337,6 +413,8 @@ class PASTASteeringPlugin:
             "plugin": self.plugin_name,
             "version": self.plugin_version,
             "execution_mode": self.execution_mode,
+            "requires_eager_attention": self.requires_eager_attention,
+            "restrict_to_scope_span": self.restrict_to_scope_span,
             "alpha_downscale": self.alpha_downscale,
             "target_spans": self.target_spans,
             "target_layers": self.target_layers,
