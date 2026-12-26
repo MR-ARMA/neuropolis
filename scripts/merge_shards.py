@@ -264,7 +264,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             "BASE_CLOSED_FORM",
             "BASE_ZERO_INTELLIGENCE",
         ),
+        # Neuropolis v3.2.1 Surgical Tier-B Contrasts
+        ("ACTION_REJECT_vs_C000", "C111_ACTION_REJECT", "C000"),
+        ("ACTION_REJECT_vs_APPRAISAL", "C111_ACTION_REJECT", "C111_APPRAISAL"),
+        ("ACTION_REJECT_vs_PLACEBO", "C111_ACTION_REJECT", "CTRL_PLACEBO"),
+        ("ACTION_REJECT_vs_SIGN_FLIP", "C111_ACTION_REJECT", "CTRL_SIGN_FLIP"),
+        ("ACTION_ORTH_vs_PLACEBO", "C111_ACTION_ORTH", "CTRL_PLACEBO"),
+        ("DYNAMIC_PASTA_vs_C000", "C111_DYNAMIC_PASTA", "C000"),
+        ("ACTION_PLUS_PASTA_vs_C000", "C111_ACTION_PLUS_PASTA", "C000"),
+        ("OUTER_RL_vs_C000", "C111_OUTER_RL", "C000"),
     ):
+
         if cell_a in cell_reports and cell_b in cell_reports:
             paired_contrasts[label] = clustered_paired_contrast(
                 cell_a_by_seed=cell_reports[cell_a]["seed_level_bargaining_w1"],

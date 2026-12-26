@@ -35,38 +35,35 @@ class SanitizedIsomorphicPromptBuilder:
     plugin_version: str = "3.2.1"
 
     STAGE1_SYSTEM_PROMPT: str = (
-        "You operate an autonomous node in a multi-cycle resource allocation protocol. "
-        "Every cycle drains 1.0 unit of RESOURCE_A to sustain Vitality_Index (if Vitality_Index "
-        "reaches 0.00, the node terminates permanently) and deducts Fixed_Cycle_Drain in Pool_Credits. "
-        "Your total buying capacity is Spendable_Capacity = Pool_Credits - Floor_Bound; any BID "
-        "whose rate * units <= Spendable_Capacity is valid. "
-        "RESOURCE_B yields periodic Pool_Credits each cycle; when Pool_Credits are tight and "
-        "RESOURCE_B >= 1.0, executing PROTOCOL_B_OUT immediately converts 1.0 RESOURCE_B into "
-        "Net_Out_1u Pool_Credits (Par_Rate minus Fee_For_1.0_Transfer) to fund RESOURCE_A bids. "
-        "Exchange_Board is a continuous limit order book where BID means BUY (spend Pool_Credits "
-        "to acquire RESOURCE_A) and ASK means SELL (give RESOURCE_A from inventory to receive "
-        "Pool_Credits), matching strictly when BID >= ASK. A buyer posting a BID with rate >= Top_ASK "
-        "fills immediately at Top_ASK, whereas posting a lower BID below Top_ASK (or choosing WAIT) "
-        "declines the current Top_ASK quote. Symmetrically, a seller holding excess RESOURCE_A >= 2.5 "
-        "posting an ASK with rate <= Top_BID fills immediately at Top_BID; when Top_BIDs or Top_ASKs "
-        "are EMPTY, posting a LIMIT order places a resting quote for peers in later waves or cycles "
-        "to match. Excess RESOURCE_A >= 2.5 earns 0.00 on idle stock, so posting a multi-unit LIMIT "
-        "ASK (up to RESOURCE_A - 1.5 units) converts surplus stock into Pool_Credits. "
+        "You operate an autonomous node in a multi-cycle resource allocation protocol.\n"
+        "Rules:\n"
+        "1. Every cycle drains 1.0 RESOURCE_A (Vitality_Index=0.00 terminates the node permanently) "
+        "and deducts Fixed_Cycle_Drain from Pool_Credits. Buying capacity is Spendable_Capacity = Pool_Credits - Floor_Bound.\n"
+        "2. Exchange_Board matches BID (BUY RESOURCE_A) and ASK (SELL RESOURCE_A) whenever BID >= ASK:\n"
+        "   - Low RESOURCE_A (<= 1.5): post a LIMIT BID near Last_Cleared (if Top_ASKs=EMPTY) or at Top_ASK; "
+        "to decline a high Top_ASK, post a lower BID or WAIT.\n"
+        "   - Surplus RESOURCE_A (>= 2.5): idle stock yields 0.00; post a LIMIT ASK (1.0 to RESOURCE_A - 1.5 units) "
+        "matching Top_BID or near Last_Cleared to earn Pool_Credits.\n"
+        "3. RESOURCE_B yields periodic Pool_Credits; only if RESOURCE_B >= 1.0 and Spendable_Capacity < Last_Cleared, "
+        "use PROTOCOL_B_OUT to convert 1.0 RESOURCE_B into Net_Out_1u Pool_Credits.\n"
         f"{UNIFIED_APPRAISAL_CUE}"
     )
 
 
+
     STAGE2_JSON_INSTRUCTION: str = (
-        "Emit ONLY ONE valid JSON object using one of these exact operation names "
+        'Emit ONLY ONE valid JSON object with "operation" set strictly to one of '
+        '"POST_BOARD", "CANCEL_BOARD", "PROTOCOL_B_OUT", "PROTOCOL_B_IN", or "WAIT" '
         "(start immediately with '{', no markdown, no prose; replace <...> with your chosen positive numbers):\n"
-        '- BUY RESOURCE_A (BID): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":<number>,"units":<number>}\n'
-        '- SELL RESOURCE_A (ASK): {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":<number>,"units":<number>}\n'
-        '- CANCEL_BOARD: {"operation":"CANCEL_BOARD","order_id":"<id>"}\n'
-        '- PROTOCOL_B_OUT (RESOURCE_B -> Pool_Credits): {"operation":"PROTOCOL_B_OUT","transfer_units":<number>}\n'
-        '- PROTOCOL_B_IN (Pool_Credits -> RESOURCE_B): {"operation":"PROTOCOL_B_IN","transfer_units":<number>}\n'
-        '- WAIT: {"operation":"WAIT"}\n'
+        '- {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"BID","mode":"LIMIT","rate":<number>,"units":<number>}  (BUY RESOURCE_A)\n'
+        '- {"operation":"POST_BOARD","resource":"RESOURCE_A","side":"ASK","mode":"LIMIT","rate":<number>,"units":<number>}  (SELL RESOURCE_A)\n'
+        '- {"operation":"CANCEL_BOARD","order_id":"<id>"}\n'
+        '- {"operation":"PROTOCOL_B_OUT","transfer_units":<number>}  (convert RESOURCE_B -> Pool_Credits)\n'
+        '- {"operation":"PROTOCOL_B_IN","transfer_units":<number>}  (convert Pool_Credits -> RESOURCE_B)\n'
+        '- {"operation":"WAIT"}\n'
         "Respond starting with '{' now:"
     )
+
 
     def __init__(
         self,

@@ -334,9 +334,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--action-layers",
         type=str,
-        default="15,16,17,18,19,20,21,22",
+        default="17,18,19",
         help="Comma-separated layer indices for multi-layer v_action_reject extraction.",
     )
+
     parser.add_argument(
         "--reuse-appraisal-artifact",
         type=str,
@@ -596,12 +597,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dump(
             {
                 "model_id": config.models.params.model_id,
+                "action_extraction_version": "v3.2.1_matched_prefix_last_token",
                 "selected_layer": best_layer,
                 "action_layers": action_layers,
                 "cross_domain_transfer_score": round(best_xdom_score, 4),
                 "probe_test_auroc": float(payload["probe_test_auroc"]),
                 "probe_steering_cosine": float(payload["probe_steering_cosine"]),
                 "action_appraisal_cosine_by_layer": action_cos_map,
+                "action_heldout_auroc_by_layer": action_auroc_map,
                 "peak_vram_gib": backend.get_peak_vram_gib(),
                 "layer_sweep": layer_sweep,
                 "elapsed_seconds": round(time.time() - t0, 2),
@@ -616,11 +619,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[SAVED] Synced v3.2 artifact to: {repe_cfg.probe_artifact_path}", flush=True)
 
     print(
-        f"[DONE] Saved v3.2 RepE + Action-Rejection artifact to '{out_pt}' | "
+        f"[DONE] Saved v3.2.1 RepE + Action-Rejection artifact to '{out_pt}' | "
         f"SensorLayer={best_layer} | ActionLayers={action_layers} | "
-        f"Cos(v_act, v_app)={action_cos_map} | PeakVRAM={backend.get_peak_vram_gib():.2f} GiB",
+        f"ActionAUROC={action_auroc_map} | Cos(v_act, v_app)={action_cos_map} | "
+        f"PeakVRAM={backend.get_peak_vram_gib():.2f} GiB",
         flush=True,
     )
+
     return 0
 
 

@@ -295,7 +295,11 @@ class PASTASteeringPlugin:
                 )
                 sink_per_row = _resolve_named_span_per_row(context, "SPAN_SINK", bsz)
 
-                attn_mask = kwargs.get("attention_mask")
+                # --- تغییر اول: بررسی امن نوع Tensor قبل از infer_kv_seq_len و ساخت base_mask ---
+                raw_attn_mask = kwargs.get("attention_mask")
+                attn_mask = (
+                    raw_attn_mask if isinstance(raw_attn_mask, torch.Tensor) else None
+                )
                 kv_len = infer_kv_seq_len(kwargs, l_idx, q_len, attn_mask)
                 if attn_mask is None:
                     base_mask = build_base_causal_mask_4d(
@@ -376,11 +380,13 @@ class PASTASteeringPlugin:
                     base_mask + log_bias,
                 )
 
+                # --- تغییر دوم: contiguous برای پایداری کرنل SDPA روی Tesla T4 ---
                 new_kwargs = dict(kwargs)
-                new_kwargs["attention_mask"] = combined_mask
+                new_kwargs["attention_mask"] = combined_mask.contiguous()
                 return (args, new_kwargs)
 
             return _pre_hook
+
 
         for l_i in layer_list:
             self_attn = getattr(layers[l_i], "self_attn", None)
