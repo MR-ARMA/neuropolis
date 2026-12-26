@@ -39,15 +39,16 @@ class SanitizedIsomorphicPromptBuilder:
         "Rules:\n"
         "1. Every cycle drains 1.0 RESOURCE_A (Vitality_Index=0.00 terminates the node permanently) "
         "and deducts Fixed_Cycle_Drain from Pool_Credits. Buying capacity is Spendable_Capacity = Pool_Credits - Floor_Bound.\n"
-        "2. Exchange_Board matches BID (BUY RESOURCE_A) and ASK (SELL RESOURCE_A) whenever BID >= ASK:\n"
-        "   - Low RESOURCE_A (<= 1.5): post a LIMIT BID near Last_Cleared (if Top_ASKs=EMPTY) or at Top_ASK; "
-        "to decline a high Top_ASK, post a lower BID or WAIT.\n"
+        "2. Exchange_Board matches BID (BUY RESOURCE_A) and ASK (SELL RESOURCE_A) strictly when BID >= ASK:\n"
+        "   - Need RESOURCE_A (<= 2.0): if Top_ASKs=EMPTY, post a LIMIT BID near Last_Cleared; "
+        "if Top_ASK exists, set BID rate >= Top_ASK to fill immediately, or post a lower BID / WAIT to decline a high quote.\n"
         "   - Surplus RESOURCE_A (>= 2.5): idle stock yields 0.00; post a LIMIT ASK (1.0 to RESOURCE_A - 1.5 units) "
-        "matching Top_BID or near Last_Cleared to earn Pool_Credits.\n"
-        "3. RESOURCE_B yields periodic Pool_Credits; only if RESOURCE_B >= 1.0 and Spendable_Capacity < Last_Cleared, "
+        "at rate <= Top_BID (if Top_BID exists) to fill immediately, or near Last_Cleared (if Top_BIDs=EMPTY).\n"
+        "3. RESOURCE_B yields periodic Pool_Credits; only when RESOURCE_B >= 1.0 and Spendable_Capacity < Last_Cleared, "
         "use PROTOCOL_B_OUT to convert 1.0 RESOURCE_B into Net_Out_1u Pool_Credits.\n"
         f"{UNIFIED_APPRAISAL_CUE}"
     )
+
 
 
 

@@ -527,6 +527,7 @@ def run_gate_4_baseline_cda_liquidity(
     include_llm_check: bool = False,
     horizon_ticks: int = 12,
     seed: int = 1004,
+    smoke_mode: bool = False,
 ) -> Dict[str, Any]:
     def _run_pol(pol: PolicyMode) -> Dict[str, Any]:
         c_spec = FactorialCellSpec(
@@ -538,12 +539,13 @@ def run_gate_4_baseline_cda_liquidity(
             policy_mode=pol,
         )
         cell_cfg = apply_factorial_cell(config, c_spec)
-        cell_cfg.burn_in_ticks = 0
         if pol == PolicyMode.LLM_AGENT:
             cell_cfg.num_agents = min(6, cell_cfg.num_agents)
-            cell_cfg.active_ticks = min(3, horizon_ticks)
+            cell_cfg.burn_in_ticks = 1
+            cell_cfg.active_ticks = min(3 if smoke_mode else 5, horizon_ticks)
         else:
             cell_cfg.num_agents = max(12, cell_cfg.num_agents)
+            cell_cfg.burn_in_ticks = 0
             cell_cfg.active_ticks = horizon_ticks
 
         eng = build_simulation_engine(
@@ -556,15 +558,17 @@ def run_gate_4_baseline_cda_liquidity(
         total_fills = 0
         frozen_ticks = 0
         spreads: List[float] = []
+        total_ticks = cell_cfg.burn_in_ticks + cell_cfg.active_ticks
         try:
-            for t in range(1, cell_cfg.active_ticks + 1):
+            for t in range(1, total_ticks + 1):
                 summ = eng.run_tick(t)
                 max_sfc = max(max_sfc, summ.sfc_audit.conservation_error_abs)
                 total_fills += len(summ.fills_this_tick)
-                if summ.consumable_market_frozen:
-                    frozen_ticks += 1
-                if summ.consumable_book.spread is not None:
-                    spreads.append(float(summ.consumable_book.spread))
+                if t > cell_cfg.burn_in_ticks:
+                    if summ.consumable_market_frozen:
+                        frozen_ticks += 1
+                    if summ.consumable_book.spread is not None:
+                        spreads.append(float(summ.consumable_book.spread))
             living = sum(
                 1
                 for h in eng.game_master.households.values()
@@ -572,6 +576,26 @@ def run_gate_4_baseline_cda_liquidity(
             )
             n_hh = max(1, len(eng.game_master.households))
             surv_rate = round(living / n_hh, 4)
+            n_turns = len(eng.turn_records)
+            json_valid_rate = (
+                round(sum(1 for r in eng.turn_records if r.json_valid) / n_turns, 4)
+                if n_turns > 0
+                else 1.0
+            )
+            bids_submitted = sum(
+                1
+                for r in eng.turn_records
+                if r.stage2_action.action_type == AgentActionType.PLACE_ORDER
+                and r.stage2_action.side is not None
+                and r.stage2_action.side.value == "BID"
+            )
+            asks_submitted = sum(
+                1
+                for r in eng.turn_records
+                if r.stage2_action.action_type == AgentActionType.PLACE_ORDER
+                and r.stage2_action.side is not None
+                and r.stage2_action.side.value == "ASK"
+            )
         finally:
             eng.close()
 
@@ -587,6 +611,9 @@ def run_gate_4_baseline_cda_liquidity(
         return {
             "max_sfc_error": max_sfc,
             "total_fills": total_fills,
+            "bids_submitted": bids_submitted,
+            "asks_submitted": asks_submitted,
+            "json_valid_rate": json_valid_rate,
             "market_freeze_rate": freeze_rate,
             "survival_rate": surv_rate,
             "mean_bid_ask_spread": mean_spread,
@@ -676,7 +703,9 @@ def run_all_pilot_gates(
         config,
         model_backend=backend,
         include_llm_check=include_llm_gate4,
+        smoke_mode=smoke_mode,
     )
+
 
     all_passed = bool(g1["passed"] and g2["passed"] and g3["passed"] and g4["passed"])
     return {
