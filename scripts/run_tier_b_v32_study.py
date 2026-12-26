@@ -228,8 +228,9 @@ def _build_arm_steering(
 
 def _build_calibrated_outer_gammas(gamma_action: float) -> List[float]:
     g = max(0.25, abs(float(gamma_action)))
-    raw = [0.0, 0.25 * g, 0.50 * g, g, min(4.0, 1.25 * g)]
+    raw = [0.0, 0.25 * g, 0.50 * g, g, min(30.0, 1.25 * g)]
     return sorted({round(v, 4) for v in raw})
+
 
 
 def _run_llm_v32_seed(
@@ -687,7 +688,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("DYNAMIC_PASTA_vs_C000", "C111_DYNAMIC_PASTA", "C000"),
         ("ACTION_PLUS_PASTA_vs_C000", "C111_ACTION_PLUS_PASTA", "C000"),
         ("OUTER_RL_vs_C000", "C111_OUTER_RL", "C000"),
+        # --- این ۳ خط جدید ---
+        ("DYNAMIC_PASTA_vs_PLACEBO", "C111_DYNAMIC_PASTA", "CTRL_PLACEBO"),
+        ("ACTION_PLUS_PASTA_vs_PLACEBO", "C111_ACTION_PLUS_PASTA", "CTRL_PLACEBO"),
+        ("OUTER_RL_vs_PLACEBO", "C111_OUTER_RL", "CTRL_PLACEBO"),
     ):
+
         if a_id in cell_reports and b_id in cell_reports:
             contrasts[lbl] = clustered_paired_contrast(
                 cell_reports[a_id]["seed_level_bargaining_w1"],

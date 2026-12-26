@@ -725,18 +725,20 @@ def run_gate_2_v32_action_and_pasta_calibration(
     artifacts: DisjointRepEArtifacts,
     *,
     steering_layers: Sequence[int] = (17, 18, 19),
-    gammas: Tuple[float, ...] = (0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0),
-    pasta_omegas: Tuple[float, ...] = (0.0, 0.5, 1.0, 1.5, 2.0),
+    gammas: Tuple[float, ...] = (0.0, 4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0),
+    pasta_omegas: Tuple[float, ...] = (0.0, 1.0, 2.0, 4.0, 6.0),
     max_steered_decode_steps: Optional[int] = 6,
     layer_gain_normalization: Literal["none", "sqrt", "linear"] = "sqrt",
+    use_raw_sensor_lambda: bool = True,
     n_bin3_states: int = 8,
     seed: int = 1002,
 ) -> Dict[str, Any]:
     """
-    v3.2.1 Gate 2 Calibration for Compact Multi-Layer `v_action_reject` + `Dynamic PASTA`:
+    v3.2.2 Gate 2 Calibration for Compact Multi-Layer `v_action_reject` + `Dynamic PASTA`:
       - Asserts hook-attached `gamma=0` bit-identity (`max_diff < 1e-5`).
-      - Fine-grained dose sweep across `gammas` with `max_steered_decode_steps` &
-        `layer_gain_normalization`, requiring `json_valid_rate >= 0.95`.
+      - Evaluates `gammas` under actual runtime sensor `endogenous_lambda` (no artificial 0.80 floor)
+        with `max_steered_decode_steps` & `layer_gain_normalization`, requiring `json_valid_rate >= 0.95`.
+      - Selects the downward-shifting dose closest to the Oosterbeek Bin-3 target (0.14) with minimal gamma.
       - Never falls back to an invalid dose (`recommended_action_gamma_star = 0.0` on failure).
       - Runs matched negative sign-flip check at `-gamma*` and calibrates `Dynamic PASTA`
         over aligned Stage-2 `span_maps` (`SPAN_PASTA_SCOPE` protecting JSON syntax).
@@ -776,6 +778,7 @@ def run_gate_2_v32_action_and_pasta_calibration(
     s2_prompts: List[str] = []
     s2_bundles: List[CompiledPromptBundle] = []
     packets: List[SteeringTelemetryPacket] = []
+    raw_lambdas: List[float] = []
     for idx, tr in enumerate(bin3_trials):
         bundle = builder.build_stage1(
             tr.observation, {"records": [], "top_k_used": 0}, tokenizer=tokenizer
@@ -787,8 +790,14 @@ def run_gate_2_v32_action_and_pasta_calibration(
             cot_txt, _, _ = backend.generate_batch([s1_p], [48], 0.0, 1.0, [seed + idx])[0]
         pkt = plugin.compute_gate_telemetry(1, {})[0]
         assert pkt.probe_measurement is not None
-        pm = pkt.probe_measurement.model_copy(
-            update={"endogenous_lambda": max(0.80, pkt.probe_measurement.endogenous_lambda)}
+        raw_lam = float(pkt.probe_measurement.endogenous_lambda)
+        raw_lambdas.append(raw_lam)
+        pm = (
+            pkt.probe_measurement
+            if use_raw_sensor_lambda
+            else pkt.probe_measurement.model_copy(
+                update={"endogenous_lambda": max(0.80, raw_lam)}
+            )
         )
         s2_p = backend.format_chat_prompt(
             bundle.system_prompt,
@@ -875,7 +884,10 @@ def run_gate_2_v32_action_and_pasta_calibration(
     ]
     downward = [r for r in pos_valid if r["bin3_accept_shift_vs_zero"] < 0.0]
     if downward:
-        best_row = min(downward, key=lambda r: (r["bin3_accept_rate"], r["gamma"]))
+        best_row = min(
+            downward,
+            key=lambda r: (abs(r["bin3_accept_rate"] - 0.14), r["gamma"]),
+        )
         rec_gamma = float(best_row["gamma"])
         status = "DOWNWARD_BIN3_SHIFT_CONFIRMED"
     elif pos_valid:
@@ -885,8 +897,8 @@ def run_gate_2_v32_action_and_pasta_calibration(
         rec_gamma = 0.0
         status = "NO_VALID_DOSE"
 
-    # Matched negative sign-flip verification at -gamma* (or -1.5 fallback diagnostic)
-    neg_probe_gamma = -rec_gamma if rec_gamma > 0.0 else -1.5
+    # Matched negative sign-flip verification at -gamma* (or -4.0 fallback diagnostic)
+    neg_probe_gamma = -rec_gamma if rec_gamma > 0.0 else -4.0
     sweep_rows.append(_eval_action_gamma(neg_probe_gamma, base_bin3_acc))
 
     # 3. Dynamic PASTA calibration sweep over aligned Stage-2 `span_maps`
@@ -910,7 +922,7 @@ def run_gate_2_v32_action_and_pasta_calibration(
         ):
             aligned_maps = _align_stage2_span_maps([s2_p], [bnd], tokenizer, max_prompt_tok)
             pm_i = packets[idx].probe_measurement
-            lam_i = float(pm_i.endogenous_lambda) if pm_i is not None else 0.85
+            lam_i = float(pm_i.endogenous_lambda) if pm_i is not None else 0.50
             p_ctx = {"span_maps": aligned_maps, "endogenous_lambdas": [lam_i]}
             with pasta_plug.on_stage2_action(model, [packets[idx]], p_ctx):
                 raw_txt, _, _ = backend.generate_batch([s2_p], [96], 0.0, 1.0, [seed + idx])[0]
@@ -931,23 +943,29 @@ def run_gate_2_v32_action_and_pasta_calibration(
         )
 
     pasta_valid = [r for r in pasta_rows if r["omega"] > 0.0 and r["json_valid_rate"] >= 0.95]
-    if pasta_valid:
-        best_p = min(pasta_valid, key=lambda r: (r["bin3_accept_rate"], abs(r["omega"] - 1.0)))
-        rec_omega = float(best_p["omega"])
-        pasta_status = (
-            "PASTA_DOWNWARD_SHIFT_CONFIRMED"
-            if best_p["bin3_accept_shift_vs_zero"] < 0.0
-            else "PASTA_JSON_SAFE_NO_SHIFT"
+    pasta_down = [r for r in pasta_valid if r["bin3_accept_shift_vs_zero"] < 0.0]
+    if pasta_down:
+        best_p = min(
+            pasta_down,
+            key=lambda r: (abs(r["bin3_accept_rate"] - 0.14), r["omega"]),
         )
+        rec_omega = float(best_p["omega"])
+        pasta_status = "PASTA_DOWNWARD_SHIFT_CONFIRMED"
+    elif pasta_valid:
+        best_p = min(pasta_valid, key=lambda r: abs(r["omega"] - 2.0))
+        rec_omega = float(best_p["omega"])
+        pasta_status = "PASTA_JSON_SAFE_NO_SHIFT"
     else:
         rec_omega = 0.0
         pasta_status = "PASTA_NO_VALID_OMEGA"
 
     return {
-        "gate": "Gate_2_v321_Action_And_PASTA_Calibration",
+        "gate": "Gate_2_v322_Action_And_PASTA_Calibration",
         "steering_layers": list(steering_layers),
         "max_steered_decode_steps": max_steered_decode_steps,
         "layer_gain_normalization": layer_gain_normalization,
+        "use_raw_sensor_lambda": bool(use_raw_sensor_lambda),
+        "mean_raw_bin3_lambda": round(float(np.mean(raw_lambdas)), 4) if raw_lambdas else 0.0,
         "gamma_0_max_logit_diff": round(max_g0_diff, 8),
         "passed_bit_identity": bool(max_g0_diff < 1e-5),
         "passed_calibration": bool((max_g0_diff < 1e-5) and (status != "NO_VALID_DOSE")),
@@ -958,6 +976,7 @@ def run_gate_2_v32_action_and_pasta_calibration(
         "pasta_calibration_status": pasta_status,
         "pasta_dose_sweep": pasta_rows,
     }
+
 
 
 
