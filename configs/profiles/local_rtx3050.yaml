@@ -7,7 +7,7 @@ master_seed: 1001
 num_agents: 6
 burn_in_ticks: 1
 active_ticks: 3
-execution_strategy: "adaptive_subwave_gpu_batch"
+execution_strategy: "two_subwave_gpu_batch"
 
 models:
   backend_type: "WHITE_BOX"

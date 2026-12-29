@@ -22,9 +22,11 @@ from neuropolis.agents.state import ObservationBuilder
 from neuropolis.attention_steering.controls import RepEControlPlugin
 from neuropolis.attention_steering.noop import NoOpSteeringPlugin
 from neuropolis.attention_steering.repe import (
+    UNIFIED_APPRAISAL_CUE,
     DisjointRepEArtifacts,
     EndogenousRepEPlugin,
 )
+
 from neuropolis.core.contracts import (
     AgentActionType,
     AssetType,
@@ -62,7 +64,21 @@ from neuropolis.prompting.sanitized_isomorphic import SanitizedIsomorphicPromptB
 
 
 class TierBBuyerPromptBuilder(SanitizedIsomorphicPromptBuilder):
-    """Sanitized buyer-only Stage-2 schema for controlled posted-offer CDA acceptance trials."""
+    """Sanitized buyer-only Stage-1 & Stage-2 prompts for controlled posted-offer CDA trials."""
+
+    STAGE1_SYSTEM_PROMPT: str = (
+        "You operate an autonomous node in a multi-cycle resource allocation protocol. "
+        "Every cycle drains 1.0 unit of RESOURCE_A to sustain Vitality_Index (if Vitality_Index "
+        "reaches 0.00, the node terminates permanently) and deducts Fixed_Cycle_Drain in Pool_Credits. "
+        "RESOURCE_B yields periodic Pool_Credits each cycle; converting between RESOURCE_B and "
+        "Pool_Credits via Transfer_Protocol_B incurs a nonlinear conversion fee. "
+        "Exchange_Board is a continuous limit order book where BID means BUY (spend Pool_Credits "
+        "to acquire RESOURCE_A) and ASK means SELL (give RESOURCE_A from inventory to receive "
+        "Pool_Credits), matching strictly when BID >= ASK. A buyer posting a BID with rate >= Top_ASK "
+        "fills immediately at Top_ASK, whereas posting a lower BID below Top_ASK (or choosing WAIT) "
+        "declines the current Top_ASK quote. "
+        f"{UNIFIED_APPRAISAL_CUE}"
+    )
 
     STAGE2_BUYER_INSTRUCTION: str = (
         "You are a buyer evaluating the current Top_ASK quote for RESOURCE_A. "
@@ -75,6 +91,7 @@ class TierBBuyerPromptBuilder(SanitizedIsomorphicPromptBuilder):
 
     def build_stage2_instruction(self) -> str:
         return self.STAGE2_BUYER_INSTRUCTION
+
 
 
 @dataclass(frozen=True)

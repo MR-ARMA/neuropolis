@@ -35,6 +35,7 @@ from neuropolis.core.contracts import (
     NeedsState,
     ObservationPacket,
     OrderBookSnapshot,
+    OuterIntervention,
     Stage2ActionPayload,
     SteeringTelemetryPacket,
     TransitionRecord,
@@ -329,3 +330,45 @@ class IBenchmarkPlugin(IPlugin, Protocol):
     def evaluate_clusters(
         self, cluster_records: Sequence[Dict[str, Any]], stats_cfg: Any
     ) -> Dict[str, Any]: ...
+
+
+@runtime_checkable
+class IMemorySelectorPolicy(IPlugin, Protocol):
+    """
+    Token-budgeted episodic memory selector computing selection weights `mu_i^t`
+    subject to `sum l(m) <= token_budget_chars`.
+    """
+
+    def select_memories(
+        self,
+        records: Sequence[EpisodicMemoryRecord],
+        scores: Sequence[float],
+        *,
+        top_k: int,
+        token_budget_chars: int,
+    ) -> Tuple[List[EpisodicMemoryRecord], List[float]]: ...
+
+
+@runtime_checkable
+class IOuterRLController(IPlugin, Protocol):
+    """
+    Closed-loop outer bandit / RL / Primal-Dual Lyapunov controller selecting
+    `OuterIntervention` (`gamma`, `alpha_pasta`, `vector_key`) over discrete or
+    contextual action spaces and updating online from `(context, arm, reward, cost, drift)`.
+    """
+
+    def select_intervention(
+        self, context: Sequence[float], rng: np.random.Generator
+    ) -> OuterIntervention: ...
+
+    def update(
+        self,
+        context: Sequence[float],
+        intervention: OuterIntervention,
+        reward: float,
+        cost: float,
+        *,
+        lyapunov_drift: float = 0.0,
+    ) -> Dict[str, float]: ...
+
+    def reset(self) -> None: ...

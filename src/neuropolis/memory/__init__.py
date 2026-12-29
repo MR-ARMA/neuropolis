@@ -9,6 +9,7 @@ from neuropolis.memory.episodic_friction import (
     ScopedMemoryHandle,
 )
 from neuropolis.memory.noop import NoOpMemoryPlugin
+from neuropolis.memory.selector_policy import RecencySalienceMemorySelector
 from neuropolis.memory.storage_sqlite_wal import SQLiteWALMemoryStorage
 
 __all__ = [
@@ -16,6 +17,7 @@ __all__ = [
     "EpistemicIsolationError",
     "EpisodicMemoryFrictionPlugin",
     "NoOpMemoryPlugin",
+    "RecencySalienceMemorySelector",
     "SQLiteWALMemoryStorage",
     "ScopedMemoryHandle",
 ]

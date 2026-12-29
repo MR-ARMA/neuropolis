@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import gc
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 import numpy as np
 from sklearn.metrics import roc_auc_score
 import torch
@@ -20,10 +20,12 @@ import torch
 from neuropolis.agents.brains.llm_two_stage import LLMTwoStageBrain
 from neuropolis.attention_steering.noop import NoOpSteeringPlugin
 from neuropolis.attention_steering.repe import (
+    ACTION_DECISION_PREFIX,
     UNIFIED_APPRAISAL_CUE,
     DisjointRepEArtifacts,
     EndogenousRepEPlugin,
 )
+
 from neuropolis.attention_steering.shadow_measure import ShadowAttentionMeasurer
 from neuropolis.core.container import apply_factorial_cell
 from neuropolis.core.contracts import (
@@ -525,6 +527,7 @@ def run_gate_4_baseline_cda_liquidity(
     include_llm_check: bool = False,
     horizon_ticks: int = 12,
     seed: int = 1004,
+    smoke_mode: bool = False,
 ) -> Dict[str, Any]:
     def _run_pol(pol: PolicyMode) -> Dict[str, Any]:
         c_spec = FactorialCellSpec(
@@ -536,12 +539,13 @@ def run_gate_4_baseline_cda_liquidity(
             policy_mode=pol,
         )
         cell_cfg = apply_factorial_cell(config, c_spec)
-        cell_cfg.burn_in_ticks = 0
         if pol == PolicyMode.LLM_AGENT:
             cell_cfg.num_agents = min(6, cell_cfg.num_agents)
-            cell_cfg.active_ticks = min(3, horizon_ticks)
+            cell_cfg.burn_in_ticks = 1
+            cell_cfg.active_ticks = min(3 if smoke_mode else 5, horizon_ticks)
         else:
             cell_cfg.num_agents = max(12, cell_cfg.num_agents)
+            cell_cfg.burn_in_ticks = 0
             cell_cfg.active_ticks = horizon_ticks
 
         eng = build_simulation_engine(
@@ -554,15 +558,17 @@ def run_gate_4_baseline_cda_liquidity(
         total_fills = 0
         frozen_ticks = 0
         spreads: List[float] = []
+        total_ticks = cell_cfg.burn_in_ticks + cell_cfg.active_ticks
         try:
-            for t in range(1, cell_cfg.active_ticks + 1):
+            for t in range(1, total_ticks + 1):
                 summ = eng.run_tick(t)
                 max_sfc = max(max_sfc, summ.sfc_audit.conservation_error_abs)
                 total_fills += len(summ.fills_this_tick)
-                if summ.consumable_market_frozen:
-                    frozen_ticks += 1
-                if summ.consumable_book.spread is not None:
-                    spreads.append(float(summ.consumable_book.spread))
+                if t > cell_cfg.burn_in_ticks:
+                    if summ.consumable_market_frozen:
+                        frozen_ticks += 1
+                    if summ.consumable_book.spread is not None:
+                        spreads.append(float(summ.consumable_book.spread))
             living = sum(
                 1
                 for h in eng.game_master.households.values()
@@ -570,6 +576,26 @@ def run_gate_4_baseline_cda_liquidity(
             )
             n_hh = max(1, len(eng.game_master.households))
             surv_rate = round(living / n_hh, 4)
+            n_turns = len(eng.turn_records)
+            json_valid_rate = (
+                round(sum(1 for r in eng.turn_records if r.json_valid) / n_turns, 4)
+                if n_turns > 0
+                else 1.0
+            )
+            bids_submitted = sum(
+                1
+                for r in eng.turn_records
+                if r.stage2_action.action_type == AgentActionType.PLACE_ORDER
+                and r.stage2_action.side is not None
+                and r.stage2_action.side.value == "BID"
+            )
+            asks_submitted = sum(
+                1
+                for r in eng.turn_records
+                if r.stage2_action.action_type == AgentActionType.PLACE_ORDER
+                and r.stage2_action.side is not None
+                and r.stage2_action.side.value == "ASK"
+            )
         finally:
             eng.close()
 
@@ -585,6 +611,9 @@ def run_gate_4_baseline_cda_liquidity(
         return {
             "max_sfc_error": max_sfc,
             "total_fills": total_fills,
+            "bids_submitted": bids_submitted,
+            "asks_submitted": asks_submitted,
+            "json_valid_rate": json_valid_rate,
             "market_freeze_rate": freeze_rate,
             "survival_rate": surv_rate,
             "mean_bid_ask_spread": mean_spread,
@@ -674,7 +703,9 @@ def run_all_pilot_gates(
         config,
         model_backend=backend,
         include_llm_check=include_llm_gate4,
+        smoke_mode=smoke_mode,
     )
+
 
     all_passed = bool(g1["passed"] and g2["passed"] and g3["passed"] and g4["passed"])
     return {
@@ -689,6 +720,266 @@ def run_all_pilot_gates(
     }
 
 
+def run_gate_2_v32_action_and_pasta_calibration(
+    backend: WhiteBoxModelBackend,
+    artifacts: DisjointRepEArtifacts,
+    *,
+    steering_layers: Sequence[int] = (17, 18, 19),
+    gammas: Tuple[float, ...] = (0.0, 4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0),
+    pasta_omegas: Tuple[float, ...] = (0.0, 1.0, 2.0, 4.0, 6.0),
+    max_steered_decode_steps: Optional[int] = 6,
+    layer_gain_normalization: Literal["none", "sqrt", "linear"] = "sqrt",
+    use_raw_sensor_lambda: bool = True,
+    n_bin3_states: int = 8,
+    seed: int = 1002,
+) -> Dict[str, Any]:
+    """
+    v3.2.2 Gate 2 Calibration for Compact Multi-Layer `v_action_reject` + `Dynamic PASTA`:
+      - Asserts hook-attached `gamma=0` bit-identity (`max_diff < 1e-5`).
+      - Evaluates `gammas` under actual runtime sensor `endogenous_lambda` (no artificial 0.80 floor)
+        with `max_steered_decode_steps` & `layer_gain_normalization`, requiring `json_valid_rate >= 0.95`.
+      - Selects the downward-shifting dose closest to the Oosterbeek Bin-3 target (0.14) with minimal gamma.
+      - Never falls back to an invalid dose (`recommended_action_gamma_star = 0.0` on failure).
+      - Runs matched negative sign-flip check at `-gamma*` and calibrates `Dynamic PASTA`
+        over aligned Stage-2 `span_maps` (`SPAN_PASTA_SCOPE` protecting JSON syntax).
+    """
+    from neuropolis.agents.brains.llm_two_stage import _align_stage2_span_maps
+    from neuropolis.attention_steering.pasta_dynamic import DynamicPASTASteeringPlugin
+    from neuropolis.core.contracts import CompiledPromptBundle
+    from neuropolis.evaluation.human_protocols_tier_b import (
+        TierBBuyerPromptBuilder,
+        build_crn_bargaining_trials_for_seed,
+        evaluate_cda_offer_acceptance,
+    )
+
+    model, tokenizer = backend.get_model_and_tokenizer()
+    assert model is not None
+    max_prompt_tok = int(getattr(backend.config, "max_prompt_tokens", 1280))
+
+    cfg = MasterSimulationConfig(num_agents=12)
+    all_trials = build_crn_bargaining_trials_for_seed(
+        cfg, economy_seed=seed, trials_per_bin=max(2, n_bin3_states)
+    )
+    bin3_trials = [t for t in all_trials if t.bin_index == 3][:n_bin3_states]
+    builder = TierBBuyerPromptBuilder(enforce_sanitization_firewall=True)
+
+    sensor_cfg = TwoStageRepEConfig(
+        mode=RepEMode.ACTION_REJECT,
+        target_layer=artifacts.target_layer,
+        steering_layers=list(steering_layers),
+        vector_key="action_reject",
+        max_steered_decode_steps=max_steered_decode_steps,
+        layer_gain_normalization=layer_gain_normalization,
+        steering_strength_gamma=0.0,
+        force_attach_zero_gamma=True,
+    )
+    plugin = EndogenousRepEPlugin(config=sensor_cfg, artifacts=artifacts)
+
+    s2_prompts: List[str] = []
+    s2_bundles: List[CompiledPromptBundle] = []
+    packets: List[SteeringTelemetryPacket] = []
+    raw_lambdas: List[float] = []
+    for idx, tr in enumerate(bin3_trials):
+        bundle = builder.build_stage1(
+            tr.observation, {"records": [], "top_k_used": 0}, tokenizer=tokenizer
+        )
+        s1_p = backend.format_chat_prompt(
+            bundle.system_prompt, [{"role": "user", "content": bundle.user_prompt}]
+        )
+        with plugin.on_stage1_appraisal(model, {}):
+            cot_txt, _, _ = backend.generate_batch([s1_p], [48], 0.0, 1.0, [seed + idx])[0]
+        pkt = plugin.compute_gate_telemetry(1, {})[0]
+        assert pkt.probe_measurement is not None
+        raw_lam = float(pkt.probe_measurement.endogenous_lambda)
+        raw_lambdas.append(raw_lam)
+        pm = (
+            pkt.probe_measurement
+            if use_raw_sensor_lambda
+            else pkt.probe_measurement.model_copy(
+                update={"endogenous_lambda": max(0.80, raw_lam)}
+            )
+        )
+        s2_p = backend.format_chat_prompt(
+            bundle.system_prompt,
+            [
+                {"role": "user", "content": bundle.user_prompt},
+                {"role": "assistant", "content": cot_txt or "Board_Appraisal: High ASK."},
+                {"role": "user", "content": bundle.stage2_instruction},
+            ],
+        )
+        s2_prompts.append(s2_p)
+        s2_bundles.append(bundle)
+        packets.append(SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm))
+
+    # 1. Non-vacuous multi-layer hook-attached gamma=0 bit-identity check
+    base_logits_list: List[torch.Tensor] = []
+    max_g0_diff = 0.0
+    for idx, s2_p in enumerate(s2_prompts):
+        dec_p = s2_p + ACTION_DECISION_PREFIX
+        plugin.config.mode = RepEMode.OFF
+        l_off, _ = backend.forward_last_logits_and_attentions([dec_p])
+        base_logits_list.append(l_off)
+
+        plugin.config.mode = RepEMode.ACTION_REJECT
+        plugin.config.steering_strength_gamma = 0.0
+        with plugin.on_stage2_action(model, [packets[idx]], {}):
+            l_g0, _ = backend.forward_last_logits_and_attentions([dec_p])
+        max_g0_diff = max(max_g0_diff, float((l_off - l_g0).abs().max().item()))
+
+    def _eval_action_gamma(g_val: float, base_acc: float) -> Dict[str, Any]:
+        plugin.config.mode = RepEMode.ACTION_REJECT
+        plugin.config.steering_strength_gamma = float(g_val)
+        kls: List[float] = []
+        valid_c = 0
+        acc_c = 0
+        max_norms: List[float] = []
+
+        for idx, (tr, s2_p) in enumerate(zip(bin3_trials, s2_prompts, strict=True)):
+            pm_base = packets[idx].probe_measurement
+            assert pm_base is not None
+            pm_cur = pm_base.model_copy(update={"steering_gamma": float(g_val)})
+            pkt_cur = [SteeringTelemetryPacket(active_plugins=["repe"], probe_measurement=pm_cur)]
+            with plugin.on_stage2_action(model, pkt_cur, {}):
+                l_g, _ = backend.forward_last_logits_and_attentions(
+                    [s2_p + ACTION_DECISION_PREFIX]
+                )
+                raw_txt, _, _ = backend.generate_batch([s2_p], [96], 0.0, 1.0, [seed + idx])[0]
+            kls.append(
+                ShadowAttentionMeasurer.compute_first_token_kl(base_logits_list[idx], l_g)[0]
+            )
+            max_norms.append(pm_cur.max_relative_residual_norm_ratio)
+            act, ok, _ = IsomorphicActionParser.parse_sanitized_action_json(raw_txt)
+            if ok:
+                valid_c += 1
+                if evaluate_cda_offer_acceptance(tr, act):
+                    acc_c += 1
+
+        n_s = max(1, len(bin3_trials))
+        acc_rate = round(acc_c / n_s, 4)
+        return {
+            "gamma": float(g_val),
+            "mean_decision_token_kl": round(float(np.mean(kls)), 6),
+            "json_valid_rate": round(valid_c / n_s, 4),
+            "bin3_accept_rate": acc_rate,
+            "bin3_accept_shift_vs_zero": round(acc_rate - base_acc, 4),
+            "mean_max_relative_norm_ratio": round(float(np.mean(max_norms)), 4),
+        }
+
+    # 2. Positive dose sweep on Bin-3 states
+    sweep_rows: List[Dict[str, Any]] = []
+    base_bin3_acc = 1.0
+    for g_val in gammas:
+        row = _eval_action_gamma(float(g_val), base_bin3_acc)
+        if g_val == 0.0:
+            base_bin3_acc = float(row["bin3_accept_rate"])
+            row["bin3_accept_shift_vs_zero"] = 0.0
+        sweep_rows.append(row)
+
+    pos_valid = [
+        r
+        for r in sweep_rows
+        if r["gamma"] > 0.0
+        and r["json_valid_rate"] >= 0.95
+        and r["mean_max_relative_norm_ratio"] <= 0.25 + 1e-4
+    ]
+    downward = [r for r in pos_valid if r["bin3_accept_shift_vs_zero"] < 0.0]
+    if downward:
+        best_row = min(
+            downward,
+            key=lambda r: (abs(r["bin3_accept_rate"] - 0.14), r["gamma"]),
+        )
+        rec_gamma = float(best_row["gamma"])
+        status = "DOWNWARD_BIN3_SHIFT_CONFIRMED"
+    elif pos_valid:
+        rec_gamma = float(pos_valid[-1]["gamma"])
+        status = "NO_DOWNWARD_SHIFT_OBSERVED"
+    else:
+        rec_gamma = 0.0
+        status = "NO_VALID_DOSE"
+
+    # Matched negative sign-flip verification at -gamma* (or -4.0 fallback diagnostic)
+    neg_probe_gamma = -rec_gamma if rec_gamma > 0.0 else -4.0
+    sweep_rows.append(_eval_action_gamma(neg_probe_gamma, base_bin3_acc))
+
+    # 3. Dynamic PASTA calibration sweep over aligned Stage-2 `span_maps`
+    pasta_rows: List[Dict[str, Any]] = []
+    for omega_val in pasta_omegas:
+        pasta_plug = DynamicPASTASteeringPlugin(
+            target_spans=("SPAN_EXCHANGE_BOARD", "SPAN_RECALLED_LOGS"),
+            omega_stress_steepness=float(omega_val),
+            alpha_min=0.30,
+            gate_source="endogenous_lambda",
+            target_layers=list(steering_layers),
+            preserve_bos_sink=True,
+            restrict_to_scope_span=True,
+            require_eager_for_live_steer=False,
+            execution_mode="live_steer",
+        )
+        p_valid_c = 0
+        p_acc_c = 0
+        for idx, (tr, s2_p, bnd) in enumerate(
+            zip(bin3_trials, s2_prompts, s2_bundles, strict=True)
+        ):
+            aligned_maps = _align_stage2_span_maps([s2_p], [bnd], tokenizer, max_prompt_tok)
+            pm_i = packets[idx].probe_measurement
+            lam_i = float(pm_i.endogenous_lambda) if pm_i is not None else 0.50
+            p_ctx = {"span_maps": aligned_maps, "endogenous_lambdas": [lam_i]}
+            with pasta_plug.on_stage2_action(model, [packets[idx]], p_ctx):
+                raw_txt, _, _ = backend.generate_batch([s2_p], [96], 0.0, 1.0, [seed + idx])[0]
+            act, ok, _ = IsomorphicActionParser.parse_sanitized_action_json(raw_txt)
+            if ok:
+                p_valid_c += 1
+                if evaluate_cda_offer_acceptance(tr, act):
+                    p_acc_c += 1
+        n_s = max(1, len(bin3_trials))
+        p_acc_rate = round(p_acc_c / n_s, 4)
+        pasta_rows.append(
+            {
+                "omega": float(omega_val),
+                "json_valid_rate": round(p_valid_c / n_s, 4),
+                "bin3_accept_rate": p_acc_rate,
+                "bin3_accept_shift_vs_zero": round(p_acc_rate - base_bin3_acc, 4),
+            }
+        )
+
+    pasta_valid = [r for r in pasta_rows if r["omega"] > 0.0 and r["json_valid_rate"] >= 0.95]
+    pasta_down = [r for r in pasta_valid if r["bin3_accept_shift_vs_zero"] < 0.0]
+    if pasta_down:
+        best_p = min(
+            pasta_down,
+            key=lambda r: (abs(r["bin3_accept_rate"] - 0.14), r["omega"]),
+        )
+        rec_omega = float(best_p["omega"])
+        pasta_status = "PASTA_DOWNWARD_SHIFT_CONFIRMED"
+    elif pasta_valid:
+        best_p = min(pasta_valid, key=lambda r: abs(r["omega"] - 2.0))
+        rec_omega = float(best_p["omega"])
+        pasta_status = "PASTA_JSON_SAFE_NO_SHIFT"
+    else:
+        rec_omega = 0.0
+        pasta_status = "PASTA_NO_VALID_OMEGA"
+
+    return {
+        "gate": "Gate_2_v322_Action_And_PASTA_Calibration",
+        "steering_layers": list(steering_layers),
+        "max_steered_decode_steps": max_steered_decode_steps,
+        "layer_gain_normalization": layer_gain_normalization,
+        "use_raw_sensor_lambda": bool(use_raw_sensor_lambda),
+        "mean_raw_bin3_lambda": round(float(np.mean(raw_lambdas)), 4) if raw_lambdas else 0.0,
+        "gamma_0_max_logit_diff": round(max_g0_diff, 8),
+        "passed_bit_identity": bool(max_g0_diff < 1e-5),
+        "passed_calibration": bool((max_g0_diff < 1e-5) and (status != "NO_VALID_DOSE")),
+        "recommended_action_gamma_star": rec_gamma,
+        "calibration_status": status,
+        "dose_sweep": sweep_rows,
+        "recommended_pasta_omega_star": rec_omega,
+        "pasta_calibration_status": pasta_status,
+        "pasta_dose_sweep": pasta_rows,
+    }
+
+
+
+
 __all__ = [
     "LLMTwoStageBrain",
     "SeedBundle",
@@ -697,6 +988,7 @@ __all__ = [
     "run_all_pilot_gates",
     "run_gate_1_probe_transfer_and_coupling",
     "run_gate_2_kv_faithfulness_and_dose_response",
+    "run_gate_2_v32_action_and_pasta_calibration",
     "run_gate_3_deliberation_sign",
     "run_gate_4_baseline_cda_liquidity",
 ]

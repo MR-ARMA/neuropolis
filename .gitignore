@@ -305,3 +305,4 @@ artifacts/
 .idea/
 .DS_Store
 Thumbs.db
+_code_bundles/

@@ -84,13 +84,26 @@ class CompositeSteeringPipeline:
         gate_telemetry: Sequence[SteeringTelemetryPacket],
         context: Dict[str, Any],
     ) -> Iterator[None]:
+        eff_ctx = context
+        if not context.get("endogenous_lambdas") and gate_telemetry:
+            extracted_lams = [
+                float(pkt.probe_measurement.endogenous_lambda)
+                if pkt.probe_measurement is not None
+                else 0.0
+                for pkt in gate_telemetry
+            ]
+            if any(abs(v) > 1e-12 for v in extracted_lams):
+                eff_ctx = dict(context)
+                eff_ctx["endogenous_lambdas"] = extracted_lams
+
         with ExitStack() as stack:
             for plugin in self.plugins:
                 if plugin.execution_mode != "off":
                     stack.enter_context(
-                        plugin.on_stage2_action(model, gate_telemetry, context)
+                        plugin.on_stage2_action(model, gate_telemetry, eff_ctx)
                     )
             yield
+
 
     def on_stage2_action(
         self,

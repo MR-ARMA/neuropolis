@@ -1,0 +1,38 @@
+# ==============================================================================
+# TRANSPARENT THEORETICAL RL / LYAPUNOV DRIFT CONTROL BENCHMARK CONFIG
+# Calibrated directly to empirical Qwen2.5-7B Tier-B M=30 readout.
+# Runs in seconds on CPU (`SYNTHETIC_KERNEL`) and transfers unchanged to live 7B.
+# ==============================================================================
+
+experiment_id: "neuropolis-v32-ye-drift-control"
+policy_mode: "SYNTHETIC_KERNEL"
+horizon_steps: 2000
+num_seeds: 10
+master_seed: 2001
+
+kernel:
+  noise_sigma: 0.08
+  action_reject_slope: 0.095
+  appraisal_acquiescence_slope: 0.012
+  pasta_sensitivity: 0.14
+  nonstationary_shift_step: 1000
+  nonstationary_compliance_jump: 0.12
+
+lyapunov:
+  bin_weights: [0.20, 0.25, 0.25, 0.30]
+  appraisal_gap_weight: 0.25
+  gamma_scale_max: 16.0
+  cost_weight_gamma: 0.20
+  cost_weight_pasta: 0.10
+  drift_target_delta: 0.002
+
+candidate_gammas: [0.0, 2.0, 4.0, 6.0, 8.0, 12.0]
+vector_key: "action_reject"
+
+algorithms:
+  - fixed_gamma_heuristic
+  - ucb1
+  - linucb_oful
+  - sw_ucb
+  - exp3
+  - primal_dual_lyapunov
