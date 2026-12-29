@@ -1,0 +1,6 @@
+condition,n_seeds_m,json_valid_rate,survival_rate,market_freeze_rate,wealth_gini,mean_bid_ask_spread,wealthy_htm_pct,htm_debiased_jsd,bargaining_debiased_w1,bargaining_w1_ci95_lo,bargaining_w1_ci95_hi,windfall_mpc_slope,max_sfc_error
+BASE_ZERO_INTELLIGENCE,20,1.0,0.712505,0.0,0.604695,4.45149,5.98,0.038851,0.256502,0.220165,0.29798,0.22735,0.0
+BASE_CLOSED_FORM,20,1.0,0.8333,0.0,0.51923,0.26625,2.89,0.048942,0.36589,0.384175,0.435,0.29408,0.0
+C000,20,0.93853,0.28333,0.641665,0.443585,0.020875,0.42,0.10348,0.558503,0.550359,0.565,-0.0234,0.0
+C111,20,0.98191,0.283335,0.699995,0.44019,0.0,0.1,0.118552,0.565,0.565,0.565,-0.05137,0.0
+CTRL_PLACEBO_VEC,20,0.989335,0.279165,0.71666,0.44063,0.0,0.19,0.120285,0.565,0.565,0.565,-0.064445,0.0

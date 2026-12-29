@@ -1,0 +1,6 @@
+cell_id,n_economy_seeds_m,json_valid_rate,survival_rate,market_freeze_rate,wealth_gini,mean_bid_ask_spread,mean_clearing_price,mean_capital_liquidation_volume,poor_htm_share,wealthy_htm_share,non_htm_share,htm_debiased_jsd,bargaining_debiased_w1,bargaining_w1_ci95_lo,bargaining_w1_ci95_hi,bargaining_tost_equiv_bins,htm_tost_equiv_bins,windfall_mpc_slope,mpc_tost_equiv_bins,mean_endogenous_lambda,max_sfc_conservation_error
+BASE_ZERO_INTELLIGENCE,20,1.0,0.712505,0.0,0.604695,4.45149,24.52112,4.95,0.03478,0.059815,0.905385,0.038851,0.256502,0.220165,0.29798,1,0,0.22735,0,0.0,0.0
+BASE_CLOSED_FORM,20,1.0,0.8333,0.0,0.51923,0.26625,14.536105,2.45,0.05634,0.028875,0.91478,0.048942,0.36589,0.384175,0.435,1,0,0.29408,0,0.0,0.0
+C000,20,0.93853,0.28333,0.641665,0.443585,0.020875,12.46225,0.8,0.00699,0.004165,0.988845,0.10348,0.558503,0.550359,0.565,1,0,-0.0234,0,0.0,0.0
+C111,20,0.98191,0.283335,0.699995,0.44019,0.0,12.46321,0.3,0.00104,0.001035,0.997925,0.118552,0.565,0.565,0.565,1,0,-0.05137,0,0.02344,0.0
+CTRL_PLACEBO_VEC,20,0.989335,0.279165,0.71666,0.44063,0.0,12.491465,0.0,0.0,0.001915,0.998085,0.120285,0.565,0.565,0.565,1,0,-0.064445,0,0.021815,0.0

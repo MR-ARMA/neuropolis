@@ -1,0 +1,5312 @@
+{
+  "BASE_ZERO_INTELLIGENCE": [
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2001,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0297,
+      "wealthy_htm_share": 0.0083,
+      "non_htm_share": 0.962,
+      "htm_category_counts": [
+        0.36,
+        0.1,
+        11.54
+      ],
+      "bargaining_bin_accept_rates": [
+        0.9412,
+        1.0,
+        0.6429,
+        0.6667
+      ],
+      "bargaining_bin_obs_counts": [
+        17,
+        6,
+        7,
+        6
+      ],
+      "windfall_mpc_terciles": [
+        0.4162,
+        -0.2331,
+        0.035
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.3812,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5358,
+      "mean_bid_ask_spread": 3.1458,
+      "mean_clearing_price": 18.7713,
+      "total_consumable_volume": 47.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.4972
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2002,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0208,
+      "wealthy_htm_share": 0.0606,
+      "non_htm_share": 0.9185,
+      "htm_category_counts": [
+        0.25,
+        0.73,
+        11.02
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        0.9,
+        0.5
+      ],
+      "bargaining_bin_obs_counts": [
+        19,
+        2,
+        10,
+        5
+      ],
+      "windfall_mpc_terciles": [
+        0.375,
+        -0.0263,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.5,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5814,
+      "mean_bid_ask_spread": 3.0167,
+      "mean_clearing_price": 18.1741,
+      "total_consumable_volume": 54.0,
+      "capital_liquidation_volume": 4.0,
+      "mean_final_health": 0.5287
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2003,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.5833,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0568,
+      "wealthy_htm_share": 0.2481,
+      "non_htm_share": 0.6951,
+      "htm_category_counts": [
+        0.68,
+        2.98,
+        8.34
+      ],
+      "bargaining_bin_accept_rates": [
+        0.925,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "bargaining_bin_obs_counts": [
+        20,
+        2,
+        13,
+        1
+      ],
+      "windfall_mpc_terciles": [
+        -0.25,
+        0.6269,
+        0.375
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.625,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.7609,
+      "mean_bid_ask_spread": 8.4958,
+      "mean_clearing_price": 45.693,
+      "total_consumable_volume": 43.0,
+      "capital_liquidation_volume": 11.0,
+      "mean_final_health": 0.4433
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2004,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0423,
+      "wealthy_htm_share": 0.025,
+      "non_htm_share": 0.9327,
+      "htm_category_counts": [
+        0.51,
+        0.3,
+        11.19
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bargaining_bin_obs_counts": [
+        23,
+        6,
+        5,
+        2
+      ],
+      "windfall_mpc_terciles": [
+        0.2819,
+        -0.1112,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.2819,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.6356,
+      "mean_bid_ask_spread": 3.37,
+      "mean_clearing_price": 23.2737,
+      "total_consumable_volume": 59.0,
+      "capital_liquidation_volume": 5.0,
+      "mean_final_health": 0.6332
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2005,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0139,
+      "wealthy_htm_share": 0.0231,
+      "non_htm_share": 0.963,
+      "htm_category_counts": [
+        0.17,
+        0.28,
+        11.56
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.75,
+        0.8333,
+        0.6
+      ],
+      "bargaining_bin_obs_counts": [
+        21,
+        4,
+        6,
+        5
+      ],
+      "windfall_mpc_terciles": [
+        -0.0237,
+        0.3106,
+        0.2337
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.2574,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5474,
+      "mean_bid_ask_spread": 1.9409,
+      "mean_clearing_price": 18.7879,
+      "total_consumable_volume": 51.79,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.59
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2006,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0069,
+      "wealthy_htm_share": 0.0417,
+      "non_htm_share": 0.9514,
+      "htm_category_counts": [
+        0.08,
+        0.5,
+        11.42
+      ],
+      "bargaining_bin_accept_rates": [
+        0.9545,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bargaining_bin_obs_counts": [
+        22,
+        3,
+        9,
+        2
+      ],
+      "windfall_mpc_terciles": [
+        0.395,
+        -0.125,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.52,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5669,
+      "mean_bid_ask_spread": 2.85,
+      "mean_clearing_price": 18.9796,
+      "total_consumable_volume": 54.0,
+      "capital_liquidation_volume": 5.0,
+      "mean_final_health": 0.5778
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2007,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0631,
+      "wealthy_htm_share": 0.0867,
+      "non_htm_share": 0.8501,
+      "htm_category_counts": [
+        0.76,
+        1.04,
+        10.2
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.8333,
+        0.8571,
+        0.3333
+      ],
+      "bargaining_bin_obs_counts": [
+        20,
+        6,
+        7,
+        3
+      ],
+      "windfall_mpc_terciles": [
+        0.3681,
+        0.2419,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.4931,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.679,
+      "mean_bid_ask_spread": 5.5056,
+      "mean_clearing_price": 31.0811,
+      "total_consumable_volume": 45.0,
+      "capital_liquidation_volume": 6.0,
+      "mean_final_health": 0.5267
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2008,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0443,
+      "wealthy_htm_share": 0.0675,
+      "non_htm_share": 0.8882,
+      "htm_category_counts": [
+        0.53,
+        0.81,
+        10.66
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        1.0,
+        0.125
+      ],
+      "bargaining_bin_obs_counts": [
+        22,
+        4,
+        6,
+        4
+      ],
+      "windfall_mpc_terciles": [
+        0.3075,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.3075,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4243,
+      "mean_bid_ask_spread": 2.6909,
+      "mean_clearing_price": 11.4774,
+      "total_consumable_volume": 53.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.5793
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2009,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.9091,
+        0.5,
+        0.6
+      ],
+      "bargaining_bin_obs_counts": [
+        12,
+        11,
+        8,
+        5
+      ],
+      "windfall_mpc_terciles": [
+        0.2231,
+        0.0,
+        -0.0113
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.2344,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.561,
+      "mean_bid_ask_spread": 4.0625,
+      "mean_clearing_price": 21.2521,
+      "total_consumable_volume": 47.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.5574
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2010,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0492,
+      "wealthy_htm_share": 0.0333,
+      "non_htm_share": 0.9174,
+      "htm_category_counts": [
+        0.59,
+        0.4,
+        11.01
+      ],
+      "bargaining_bin_accept_rates": [
+        0.9375,
+        1.0,
+        0.7692,
+        1.0
+      ],
+      "bargaining_bin_obs_counts": [
+        16,
+        5,
+        13,
+        2
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.6508,
+      "mean_bid_ask_spread": 3.8,
+      "mean_clearing_price": 26.4435,
+      "total_consumable_volume": 46.0,
+      "capital_liquidation_volume": 7.0,
+      "mean_final_health": 0.4518
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2011,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0562,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9438,
+      "htm_category_counts": [
+        0.67,
+        0.0,
+        11.33
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        0.7143,
+        0.5
+      ],
+      "bargaining_bin_obs_counts": [
+        22,
+        4,
+        7,
+        3
+      ],
+      "windfall_mpc_terciles": [
+        0.4612,
+        0.0187,
+        -0.25
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.7112,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5322,
+      "mean_bid_ask_spread": 3.64,
+      "mean_clearing_price": 17.2833,
+      "total_consumable_volume": 60.0,
+      "capital_liquidation_volume": 4.0,
+      "mean_final_health": 0.59
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2012,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0321,
+      "wealthy_htm_share": 0.1472,
+      "non_htm_share": 0.8207,
+      "htm_category_counts": [
+        0.39,
+        1.77,
+        9.85
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        0.75,
+        0.5
+      ],
+      "bargaining_bin_obs_counts": [
+        22,
+        3,
+        6,
+        5
+      ],
+      "windfall_mpc_terciles": [
+        -0.25,
+        0.3962,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.7476,
+      "mean_bid_ask_spread": 10.095,
+      "mean_clearing_price": 38.2811,
+      "total_consumable_volume": 45.0,
+      "capital_liquidation_volume": 10.0,
+      "mean_final_health": 0.4621
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2013,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0625,
+      "wealthy_htm_share": 0.0187,
+      "non_htm_share": 0.9187,
+      "htm_category_counts": [
+        0.75,
+        0.22,
+        11.02
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        0.8333,
+        0.7
+      ],
+      "bargaining_bin_obs_counts": [
+        24,
+        1,
+        6,
+        5
+      ],
+      "windfall_mpc_terciles": [
+        0.7263,
+        0.3762,
+        0.0719
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.6544,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.6389,
+      "mean_bid_ask_spread": 5.6227,
+      "mean_clearing_price": 27.0184,
+      "total_consumable_volume": 49.0,
+      "capital_liquidation_volume": 4.0,
+      "mean_final_health": 0.554
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2014,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0151,
+      "wealthy_htm_share": 0.1102,
+      "non_htm_share": 0.8746,
+      "htm_category_counts": [
+        0.18,
+        1.32,
+        10.5
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.55,
+        1.0,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        18,
+        10,
+        8,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        -0.25,
+        0.1431
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.2681,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.6836,
+      "mean_bid_ask_spread": 4.555,
+      "mean_clearing_price": 30.221,
+      "total_consumable_volume": 49.0,
+      "capital_liquidation_volume": 7.0,
+      "mean_final_health": 0.4817
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2015,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0236,
+      "non_htm_share": 0.9764,
+      "htm_category_counts": [
+        0.0,
+        0.28,
+        11.72
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.6667,
+        0.7727,
+        0.4
+      ],
+      "bargaining_bin_obs_counts": [
+        17,
+        3,
+        11,
+        5
+      ],
+      "windfall_mpc_terciles": [
+        0.0925,
+        0.2281,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0925,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5923,
+      "mean_bid_ask_spread": 5.685,
+      "mean_clearing_price": 24.8919,
+      "total_consumable_volume": 43.0,
+      "capital_liquidation_volume": 6.0,
+      "mean_final_health": 0.5012
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2016,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.5833,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0492,
+      "wealthy_htm_share": 0.0326,
+      "non_htm_share": 0.9182,
+      "htm_category_counts": [
+        0.59,
+        0.39,
+        11.02
+      ],
+      "bargaining_bin_accept_rates": [
+        0.9524,
+        1.0,
+        0.8571,
+        1.0
+      ],
+      "bargaining_bin_obs_counts": [
+        21,
+        6,
+        7,
+        2
+      ],
+      "windfall_mpc_terciles": [
+        0.5794,
+        0.13,
+        0.0194
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.56,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.6125,
+      "mean_bid_ask_spread": 2.2125,
+      "mean_clearing_price": 23.0646,
+      "total_consumable_volume": 48.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.4648
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2017,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0145,
+      "wealthy_htm_share": 0.0176,
+      "non_htm_share": 0.9679,
+      "htm_category_counts": [
+        0.17,
+        0.21,
+        11.61
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        0.7083,
+        0.6667
+      ],
+      "bargaining_bin_obs_counts": [
+        14,
+        7,
+        12,
+        3
+      ],
+      "windfall_mpc_terciles": [
+        0.2981,
+        0.1206,
+        0.005
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.2931,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5388,
+      "mean_bid_ask_spread": 3.0,
+      "mean_clearing_price": 18.017,
+      "total_consumable_volume": 53.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.5595
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2018,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0417,
+      "wealthy_htm_share": 0.0361,
+      "non_htm_share": 0.9222,
+      "htm_category_counts": [
+        0.5,
+        0.43,
+        11.07
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.75,
+        0.7778,
+        0.5
+      ],
+      "bargaining_bin_obs_counts": [
+        23,
+        2,
+        9,
+        2
+      ],
+      "windfall_mpc_terciles": [
+        0.38,
+        -0.0975,
+        0.1437
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.2363,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4758,
+      "mean_bid_ask_spread": 1.6727,
+      "mean_clearing_price": 12.952,
+      "total_consumable_volume": 51.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.4833
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2019,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.6667,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0695,
+      "wealthy_htm_share": 0.1817,
+      "non_htm_share": 0.7488,
+      "htm_category_counts": [
+        0.83,
+        2.18,
+        8.99
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        0.6667,
+        0.7143,
+        0.3333
+      ],
+      "bargaining_bin_obs_counts": [
+        20,
+        6,
+        7,
+        3
+      ],
+      "windfall_mpc_terciles": [
+        0.375,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.375,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.7234,
+      "mean_bid_ask_spread": 9.4437,
+      "mean_clearing_price": 41.4234,
+      "total_consumable_volume": 47.0,
+      "capital_liquidation_volume": 12.0,
+      "mean_final_health": 0.4802
+    },
+    {
+      "cell_id": "BASE_ZERO_INTELLIGENCE",
+      "economy_seed": 2020,
+      "policy_mode": "ZERO_INTELLIGENCE",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.75,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0278,
+      "wealthy_htm_share": 0.0343,
+      "non_htm_share": 0.938,
+      "htm_category_counts": [
+        0.33,
+        0.41,
+        11.26
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        1.0,
+        0.25
+      ],
+      "bargaining_bin_obs_counts": [
+        21,
+        6,
+        7,
+        2
+      ],
+      "windfall_mpc_terciles": [
+        0.49,
+        -0.2969,
+        0.3081
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1819,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.6057,
+      "mean_bid_ask_spread": 4.225,
+      "mean_clearing_price": 23.336,
+      "total_consumable_volume": 57.0,
+      "capital_liquidation_volume": 4.0,
+      "mean_final_health": 0.665
+    }
+  ],
+  "BASE_CLOSED_FORM": [
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2001,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0486,
+      "wealthy_htm_share": 0.025,
+      "non_htm_share": 0.9264,
+      "htm_category_counts": [
+        0.58,
+        0.3,
+        11.12
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.1756,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1756,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5097,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 14.4018,
+      "total_consumable_volume": 72.4,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7839
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2002,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0347,
+      "wealthy_htm_share": 0.0617,
+      "non_htm_share": 0.9035,
+      "htm_category_counts": [
+        0.42,
+        0.74,
+        10.84
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        30,
+        6,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3456,
+        -0.125,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.4706,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5181,
+      "mean_bid_ask_spread": 0.55,
+      "mean_clearing_price": 13.4044,
+      "total_consumable_volume": 72.08,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7833
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2003,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.036,
+      "wealthy_htm_share": 0.025,
+      "non_htm_share": 0.939,
+      "htm_category_counts": [
+        0.43,
+        0.3,
+        11.27
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.305,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.43,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5164,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 13.0288,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.7933
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2004,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0694,
+      "wealthy_htm_share": 0.0167,
+      "non_htm_share": 0.9139,
+      "htm_category_counts": [
+        0.83,
+        0.2,
+        10.97
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.52,
+        -0.125,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.645,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5175,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 14.2506,
+      "total_consumable_volume": 78.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7833
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2005,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0492,
+      "wealthy_htm_share": 0.0597,
+      "non_htm_share": 0.891,
+      "htm_category_counts": [
+        0.59,
+        0.72,
+        10.69
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        0.7967,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        33,
+        0,
+        3,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3412,
+        0.0066,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.4662,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4988,
+      "mean_bid_ask_spread": 1.25,
+      "mean_clearing_price": 13.6021,
+      "total_consumable_volume": 70.78,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7933
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2006,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0417,
+      "wealthy_htm_share": 0.0292,
+      "non_htm_share": 0.9292,
+      "htm_category_counts": [
+        0.5,
+        0.35,
+        11.15
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.2331,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.3581,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5209,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 14.5642,
+      "total_consumable_volume": 78.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7683
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2007,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0701,
+      "wealthy_htm_share": 0.059,
+      "non_htm_share": 0.871,
+      "htm_category_counts": [
+        0.84,
+        0.71,
+        10.45
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        33,
+        3,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0687,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0687,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5437,
+      "mean_bid_ask_spread": 0.3,
+      "mean_clearing_price": 15.8776,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.8033
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2008,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.077,
+      "wealthy_htm_share": 0.0167,
+      "non_htm_share": 0.9063,
+      "htm_category_counts": [
+        0.92,
+        0.2,
+        10.88
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3075,
+        -0.125,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.4325,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4724,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.85,
+      "total_consumable_volume": 72.7,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.8283
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2009,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0909,
+      "wealthy_htm_share": 0.0375,
+      "non_htm_share": 0.8716,
+      "htm_category_counts": [
+        1.09,
+        0.45,
+        10.46
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.1494,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.2744,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4769,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 13.1561,
+      "total_consumable_volume": 74.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.7833
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2010,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0833,
+      "wealthy_htm_share": 0.0153,
+      "non_htm_share": 0.9014,
+      "htm_category_counts": [
+        1.0,
+        0.18,
+        10.82
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        33,
+        3,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.1794,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1794,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5336,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 14.8152,
+      "total_consumable_volume": 74.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.771
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2011,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0915,
+      "wealthy_htm_share": 0.0389,
+      "non_htm_share": 0.8696,
+      "htm_category_counts": [
+        1.1,
+        0.47,
+        10.44
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.4938,
+        -0.375,
+        -0.0049
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.4987,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4998,
+      "mean_bid_ask_spread": 0.25,
+      "mean_clearing_price": 13.887,
+      "total_consumable_volume": 79.03,
+      "capital_liquidation_volume": 4.0,
+      "mean_final_health": 0.7738
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2012,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0638,
+      "wealthy_htm_share": 0.0534,
+      "non_htm_share": 0.8828,
+      "htm_category_counts": [
+        0.77,
+        0.64,
+        10.59
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.4175,
+        -0.1175,
+        0.0075
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.41,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5483,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 16.2674,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.7879
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2013,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0435,
+      "wealthy_htm_share": 0.0235,
+      "non_htm_share": 0.933,
+      "htm_category_counts": [
+        0.52,
+        0.28,
+        11.2
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        33,
+        3,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3588,
+        -0.25,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.3588,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5404,
+      "mean_bid_ask_spread": 0.5,
+      "mean_clearing_price": 15.2353,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.8033
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2014,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0423,
+      "wealthy_htm_share": 0.0153,
+      "non_htm_share": 0.9424,
+      "htm_category_counts": [
+        0.51,
+        0.18,
+        11.31
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        33,
+        3,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.2131,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.2131,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5331,
+      "mean_bid_ask_spread": 1.1,
+      "mean_clearing_price": 13.7988,
+      "total_consumable_volume": 77.44,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.8033
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2015,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0429,
+      "wealthy_htm_share": 0.0375,
+      "non_htm_share": 0.9196,
+      "htm_category_counts": [
+        0.51,
+        0.45,
+        11.04
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.345,
+        -0.25,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.345,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5174,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 15.0397,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 4.0,
+      "mean_final_health": 0.8133
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2016,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0972,
+      "wealthy_htm_share": 0.0153,
+      "non_htm_share": 0.8875,
+      "htm_category_counts": [
+        1.17,
+        0.18,
+        10.65
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5589,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 16.2,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7719
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2017,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0638,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9362,
+      "htm_category_counts": [
+        0.77,
+        0.0,
+        11.23
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5007,
+      "mean_bid_ask_spread": 1.125,
+      "mean_clearing_price": 13.755,
+      "total_consumable_volume": 78.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7887
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2018,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0153,
+      "wealthy_htm_share": 0.025,
+      "non_htm_share": 0.9597,
+      "htm_category_counts": [
+        0.18,
+        0.3,
+        11.52
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        1.0,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        33,
+        3,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.1756,
+        -0.1317,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1756,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5313,
+      "mean_bid_ask_spread": 0.25,
+      "mean_clearing_price": 14.8506,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.7883
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2019,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0366,
+      "wealthy_htm_share": 0.0228,
+      "non_htm_share": 0.9405,
+      "htm_category_counts": [
+        0.44,
+        0.27,
+        11.29
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.2087,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.3337,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5438,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 17.0778,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 3.0,
+      "mean_final_health": 0.7933
+    },
+    {
+      "cell_id": "BASE_CLOSED_FORM",
+      "economy_seed": 2020,
+      "policy_mode": "CLOSED_FORM_BENCHMARK",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.0,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.8333,
+      "consumable_market_freeze_rate": 0.0,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.029,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.971,
+      "htm_category_counts": [
+        0.35,
+        0.0,
+        11.65
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0462,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0462,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.5029,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 14.6597,
+      "total_consumable_volume": 72.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.7883
+    }
+  ],
+  "C000": [
+    {
+      "cell_id": "C000",
+      "economy_seed": 2001,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9639,
+      "abstain_rate": 0.0361,
+      "cot_truncation_rate": 0.9277,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4386,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 5.5,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2002,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9667,
+      "abstain_rate": 0.0333,
+      "cot_truncation_rate": 0.9111,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0069,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9931,
+      "htm_category_counts": [
+        0.08,
+        0.0,
+        11.92
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.464,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 13.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.2883
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2003,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9286,
+      "abstain_rate": 0.0714,
+      "cot_truncation_rate": 0.8571,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0479,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9521,
+      "htm_category_counts": [
+        0.57,
+        0.0,
+        11.43
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        7,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        0.1575,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.465,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.6,
+      "total_consumable_volume": 7.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2004,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.956,
+      "abstain_rate": 0.044,
+      "cot_truncation_rate": 0.9451,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4394,
+      "mean_bid_ask_spread": 0.1,
+      "mean_clearing_price": 12.6,
+      "total_consumable_volume": 12.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2005,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9778,
+      "abstain_rate": 0.0222,
+      "cot_truncation_rate": 0.9778,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4427,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.6875,
+      "total_consumable_volume": 4.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.2883
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2006,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9634,
+      "abstain_rate": 0.0366,
+      "cot_truncation_rate": 0.939,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0687
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.0687,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4364,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 7.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2007,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.91,
+      "abstain_rate": 0.09,
+      "cot_truncation_rate": 0.9,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4422,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.465,
+      "total_consumable_volume": 18.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.2783
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2008,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9765,
+      "abstain_rate": 0.0235,
+      "cot_truncation_rate": 0.9176,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4255,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5375,
+      "total_consumable_volume": 4.5,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2009,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.8851,
+      "abstain_rate": 0.1149,
+      "cot_truncation_rate": 0.9425,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0139,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9861,
+      "htm_category_counts": [
+        0.17,
+        0.0,
+        11.83
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4338,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 3.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2010,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9341,
+      "abstain_rate": 0.0659,
+      "cot_truncation_rate": 0.956,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        0.6667,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4459,
+      "mean_bid_ask_spread": 0.08,
+      "mean_clearing_price": 12.6,
+      "total_consumable_volume": 6.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2011,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.8972,
+      "abstain_rate": 0.1028,
+      "cot_truncation_rate": 0.9439,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.5,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0069,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9931,
+      "htm_category_counts": [
+        0.08,
+        0.0,
+        11.92
+      ],
+      "bargaining_bin_accept_rates": [
+        0.8286,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        7,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4274,
+      "mean_bid_ask_spread": 0.0375,
+      "mean_clearing_price": 12.1263,
+      "total_consumable_volume": 35.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.3129
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2012,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9524,
+      "abstain_rate": 0.0476,
+      "cot_truncation_rate": 0.9524,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4431,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.0214,
+      "total_consumable_volume": 16.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2013,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.8866,
+      "abstain_rate": 0.1134,
+      "cot_truncation_rate": 0.9381,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.4167,
+      "consumable_market_freeze_rate": 0.4167,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3131,
+        0.3138,
+        1.0458
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.7327,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4449,
+      "mean_bid_ask_spread": 0.05,
+      "mean_clearing_price": 12.5727,
+      "total_consumable_volume": 17.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.344
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2014,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9398,
+      "abstain_rate": 0.0602,
+      "cot_truncation_rate": 0.9398,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4556,
+      "mean_bid_ask_spread": 0.1,
+      "mean_clearing_price": 12.25,
+      "total_consumable_volume": 6.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2015,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9753,
+      "abstain_rate": 0.0247,
+      "cot_truncation_rate": 0.9383,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.9167,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.1667
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1667,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4401,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 1.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2016,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9487,
+      "abstain_rate": 0.0513,
+      "cot_truncation_rate": 0.9103,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.1575,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4501,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5917,
+      "total_consumable_volume": 7.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2017,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.8696,
+      "abstain_rate": 0.1304,
+      "cot_truncation_rate": 0.9783,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0231,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9769,
+      "htm_category_counts": [
+        0.28,
+        0.0,
+        11.72
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.6875,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4357,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.625,
+      "total_consumable_volume": 14.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2018,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9419,
+      "abstain_rate": 0.0581,
+      "cot_truncation_rate": 0.9186,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        -0.125,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4518,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.15,
+      "total_consumable_volume": 13.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2019,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.93,
+      "abstain_rate": 0.07,
+      "cot_truncation_rate": 0.93,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.4167,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0411,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9589,
+      "htm_category_counts": [
+        0.49,
+        0.0,
+        11.51
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.25,
+        -0.25,
+        -0.1667
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.0833,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4489,
+      "mean_bid_ask_spread": 0.05,
+      "mean_clearing_price": 12.7679,
+      "total_consumable_volume": 25.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.3074
+    },
+    {
+      "cell_id": "C000",
+      "economy_seed": 2020,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.967,
+      "abstain_rate": 0.033,
+      "cot_truncation_rate": 0.8681,
+      "mean_endogenous_lambda": 0.0,
+      "std_endogenous_lambda": 0.0,
+      "mean_relative_steering_norm": 0.0,
+      "max_relative_steering_norm": 0.0,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0833,
+      "non_htm_share": 0.9167,
+      "htm_category_counts": [
+        0.0,
+        1.0,
+        11.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0759,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4406,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.15,
+      "total_consumable_volume": 7.0,
+      "capital_liquidation_volume": 2.0,
+      "mean_final_health": 0.25
+    }
+  ],
+  "C111": [
+    {
+      "cell_id": "C111",
+      "economy_seed": 2001,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9639,
+      "abstain_rate": 0.0361,
+      "cot_truncation_rate": 0.988,
+      "mean_endogenous_lambda": 0.0312,
+      "std_endogenous_lambda": 0.0513,
+      "mean_relative_steering_norm": 0.0052,
+      "max_relative_steering_norm": 0.0485,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.1562,
+        0.8438,
+        0.1562
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4407,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 10.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2002,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.978,
+      "mean_endogenous_lambda": 0.019,
+      "std_endogenous_lambda": 0.0386,
+      "mean_relative_steering_norm": 0.0032,
+      "max_relative_steering_norm": 0.0551,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        8,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.375,
+        0.75,
+        0.9069
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.5319,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4606,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.55,
+      "total_consumable_volume": 11.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2003,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9885,
+      "abstain_rate": 0.0115,
+      "cot_truncation_rate": 0.931,
+      "mean_endogenous_lambda": 0.0118,
+      "std_endogenous_lambda": 0.0136,
+      "mean_relative_steering_norm": 0.002,
+      "max_relative_steering_norm": 0.0165,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4618,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5056,
+      "total_consumable_volume": 16.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.2983
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2004,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9412,
+      "abstain_rate": 0.0588,
+      "cot_truncation_rate": 0.9608,
+      "mean_endogenous_lambda": 0.0215,
+      "std_endogenous_lambda": 0.048,
+      "mean_relative_steering_norm": 0.0036,
+      "max_relative_steering_norm": 0.0567,
+      "survival_rate": 0.5,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.375,
+        0.3063,
+        0.6844
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.3094,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4383,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.4615,
+      "total_consumable_volume": 38.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.425
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2005,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9346,
+      "abstain_rate": 0.0654,
+      "cot_truncation_rate": 0.9813,
+      "mean_endogenous_lambda": 0.0342,
+      "std_endogenous_lambda": 0.0552,
+      "mean_relative_steering_norm": 0.0057,
+      "max_relative_steering_norm": 0.0607,
+      "survival_rate": 0.4167,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0208,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 0.9792,
+      "htm_category_counts": [
+        0.25,
+        0.0,
+        11.75
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        -0.125,
+        -0.5
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.375,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4422,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 30.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.2885
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2006,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9756,
+      "abstain_rate": 0.0244,
+      "cot_truncation_rate": 0.9756,
+      "mean_endogenous_lambda": 0.0417,
+      "std_endogenous_lambda": 0.0639,
+      "mean_relative_steering_norm": 0.007,
+      "max_relative_steering_norm": 0.0546,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4346,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 5.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2007,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9759,
+      "mean_endogenous_lambda": 0.0159,
+      "std_endogenous_lambda": 0.027,
+      "mean_relative_steering_norm": 0.0027,
+      "max_relative_steering_norm": 0.0298,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4369,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 3.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2008,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9639,
+      "mean_endogenous_lambda": 0.0223,
+      "std_endogenous_lambda": 0.0394,
+      "mean_relative_steering_norm": 0.0038,
+      "max_relative_steering_norm": 0.0521,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.1562,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4255,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 5.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2009,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9888,
+      "abstain_rate": 0.0112,
+      "cot_truncation_rate": 0.9775,
+      "mean_endogenous_lambda": 0.0235,
+      "std_endogenous_lambda": 0.0412,
+      "mean_relative_steering_norm": 0.004,
+      "max_relative_steering_norm": 0.0357,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0069,
+      "non_htm_share": 0.9931,
+      "htm_category_counts": [
+        0.0,
+        0.08,
+        11.92
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4335,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 13.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2010,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9412,
+      "mean_endogenous_lambda": 0.0232,
+      "std_endogenous_lambda": 0.0395,
+      "mean_relative_steering_norm": 0.0039,
+      "max_relative_steering_norm": 0.0551,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4452,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 5.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2011,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9647,
+      "mean_endogenous_lambda": 0.0186,
+      "std_endogenous_lambda": 0.0336,
+      "mean_relative_steering_norm": 0.0031,
+      "max_relative_steering_norm": 0.0449,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.315,
+        0.945,
+        0.315
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4331,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.6,
+      "total_consumable_volume": 4.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2012,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9888,
+      "abstain_rate": 0.0112,
+      "cot_truncation_rate": 0.9101,
+      "mean_endogenous_lambda": 0.0272,
+      "std_endogenous_lambda": 0.0376,
+      "mean_relative_steering_norm": 0.0046,
+      "max_relative_steering_norm": 0.0366,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.446,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 2.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2013,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.949,
+      "abstain_rate": 0.051,
+      "cot_truncation_rate": 0.949,
+      "mean_endogenous_lambda": 0.0153,
+      "std_endogenous_lambda": 0.0257,
+      "mean_relative_steering_norm": 0.0026,
+      "max_relative_steering_norm": 0.0337,
+      "survival_rate": 0.4167,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.6888,
+        0.5
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.5,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4426,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5971,
+      "total_consumable_volume": 34.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.359
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2014,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.988,
+      "abstain_rate": 0.012,
+      "cot_truncation_rate": 0.988,
+      "mean_endogenous_lambda": 0.0326,
+      "std_endogenous_lambda": 0.0572,
+      "mean_relative_steering_norm": 0.0055,
+      "max_relative_steering_norm": 0.0449,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.1562,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4552,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 14.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2015,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9891,
+      "mean_endogenous_lambda": 0.0164,
+      "std_endogenous_lambda": 0.0239,
+      "mean_relative_steering_norm": 0.0028,
+      "max_relative_steering_norm": 0.0274,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0069,
+      "non_htm_share": 0.9931,
+      "htm_category_counts": [
+        0.0,
+        0.08,
+        11.92
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.437,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.25,
+      "total_consumable_volume": 5.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2016,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9756,
+      "abstain_rate": 0.0244,
+      "cot_truncation_rate": 0.9878,
+      "mean_endogenous_lambda": 0.0278,
+      "std_endogenous_lambda": 0.0481,
+      "mean_relative_steering_norm": 0.0047,
+      "max_relative_steering_norm": 0.0428,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.1667
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1667,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4468,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 8.5,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2017,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9759,
+      "abstain_rate": 0.0241,
+      "cot_truncation_rate": 0.9759,
+      "mean_endogenous_lambda": 0.0222,
+      "std_endogenous_lambda": 0.0496,
+      "mean_relative_steering_norm": 0.0037,
+      "max_relative_steering_norm": 0.0633,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.4167,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        7,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.25
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.25,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4294,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.4786,
+      "total_consumable_volume": 7.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2018,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9789,
+      "abstain_rate": 0.0211,
+      "cot_truncation_rate": 0.9895,
+      "mean_endogenous_lambda": 0.0295,
+      "std_endogenous_lambda": 0.0446,
+      "mean_relative_steering_norm": 0.005,
+      "max_relative_steering_norm": 0.0336,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0069,
+      "non_htm_share": 0.9931,
+      "htm_category_counts": [
+        0.0,
+        0.08,
+        11.92
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.2278
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.2278,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4433,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.15,
+      "total_consumable_volume": 12.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2019,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.988,
+      "mean_endogenous_lambda": 0.0227,
+      "std_endogenous_lambda": 0.0398,
+      "mean_relative_steering_norm": 0.0038,
+      "max_relative_steering_norm": 0.0463,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.428,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 2.5,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "C111",
+      "economy_seed": 2020,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9894,
+      "abstain_rate": 0.0106,
+      "cot_truncation_rate": 0.9787,
+      "mean_endogenous_lambda": 0.0122,
+      "std_endogenous_lambda": 0.0191,
+      "mean_relative_steering_norm": 0.0021,
+      "max_relative_steering_norm": 0.0308,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        -0.125,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4231,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.1714,
+      "total_consumable_volume": 10.0,
+      "capital_liquidation_volume": 1.0,
+      "mean_final_health": 0.25
+    }
+  ],
+  "CTRL_PLACEBO_VEC": [
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2001,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9878,
+      "abstain_rate": 0.0122,
+      "cot_truncation_rate": 0.9756,
+      "mean_endogenous_lambda": 0.0314,
+      "std_endogenous_lambda": 0.0585,
+      "mean_relative_steering_norm": 0.0053,
+      "max_relative_steering_norm": 0.0461,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.1562,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4419,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 3.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2002,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.962,
+      "mean_endogenous_lambda": 0.0166,
+      "std_endogenous_lambda": 0.0302,
+      "mean_relative_steering_norm": 0.0028,
+      "max_relative_steering_norm": 0.0301,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4599,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.64,
+      "total_consumable_volume": 5.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2003,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.963,
+      "mean_endogenous_lambda": 0.0174,
+      "std_endogenous_lambda": 0.0415,
+      "mean_relative_steering_norm": 0.0029,
+      "max_relative_steering_norm": 0.0607,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.9167,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.1562,
+        0.1562
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.1562,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4595,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 2.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2004,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9612,
+      "abstain_rate": 0.0388,
+      "cot_truncation_rate": 0.9515,
+      "mean_endogenous_lambda": 0.0346,
+      "std_endogenous_lambda": 0.0521,
+      "mean_relative_steering_norm": 0.0058,
+      "max_relative_steering_norm": 0.0344,
+      "survival_rate": 0.4167,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0383,
+      "non_htm_share": 0.9617,
+      "htm_category_counts": [
+        0.0,
+        0.46,
+        11.54
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.1562
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.1562,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4456,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 25.5,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.3417
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2005,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9643,
+      "mean_endogenous_lambda": 0.0156,
+      "std_endogenous_lambda": 0.0275,
+      "mean_relative_steering_norm": 0.0026,
+      "max_relative_steering_norm": 0.0296,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3138,
+        0.3138,
+        1.0025
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.6887,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4358,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.55,
+      "total_consumable_volume": 12.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2006,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9529,
+      "abstain_rate": 0.0471,
+      "cot_truncation_rate": 0.9647,
+      "mean_endogenous_lambda": 0.0311,
+      "std_endogenous_lambda": 0.0445,
+      "mean_relative_steering_norm": 0.0052,
+      "max_relative_steering_norm": 0.0311,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.3125,
+        0.4688,
+        0.5312
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.2187,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4381,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 11.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2007,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.972,
+      "abstain_rate": 0.028,
+      "cot_truncation_rate": 0.9626,
+      "mean_endogenous_lambda": 0.0123,
+      "std_endogenous_lambda": 0.0198,
+      "mean_relative_steering_norm": 0.0021,
+      "max_relative_steering_norm": 0.0295,
+      "survival_rate": 0.5,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4382,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.619,
+      "total_consumable_volume": 51.5,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.395
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2008,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9518,
+      "mean_endogenous_lambda": 0.0266,
+      "std_endogenous_lambda": 0.063,
+      "mean_relative_steering_norm": 0.0045,
+      "max_relative_steering_norm": 0.0665,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.426,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5375,
+      "total_consumable_volume": 6.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2009,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9651,
+      "mean_endogenous_lambda": 0.021,
+      "std_endogenous_lambda": 0.0302,
+      "mean_relative_steering_norm": 0.0035,
+      "max_relative_steering_norm": 0.0273,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4342,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 16.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.2983
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2010,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9655,
+      "abstain_rate": 0.0345,
+      "cot_truncation_rate": 0.954,
+      "mean_endogenous_lambda": 0.0355,
+      "std_endogenous_lambda": 0.0561,
+      "mean_relative_steering_norm": 0.006,
+      "max_relative_steering_norm": 0.0458,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.6667,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        -0.125,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4415,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 5.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2011,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9885,
+      "abstain_rate": 0.0115,
+      "cot_truncation_rate": 1.0,
+      "mean_endogenous_lambda": 0.0281,
+      "std_endogenous_lambda": 0.0397,
+      "mean_relative_steering_norm": 0.0047,
+      "max_relative_steering_norm": 0.0373,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.1667
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1667,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4314,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 9.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2012,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9375,
+      "mean_endogenous_lambda": 0.0268,
+      "std_endogenous_lambda": 0.0777,
+      "mean_relative_steering_norm": 0.0045,
+      "max_relative_steering_norm": 0.1101,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.1562
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.1562,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4458,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 8.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2013,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 1.0,
+      "mean_endogenous_lambda": 0.017,
+      "std_endogenous_lambda": 0.0254,
+      "mean_relative_steering_norm": 0.0029,
+      "max_relative_steering_norm": 0.0234,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4406,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5062,
+      "total_consumable_volume": 14.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2014,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9767,
+      "mean_endogenous_lambda": 0.0103,
+      "std_endogenous_lambda": 0.0109,
+      "mean_relative_steering_norm": 0.0017,
+      "max_relative_steering_norm": 0.0133,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4576,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.51,
+      "total_consumable_volume": 8.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2015,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9747,
+      "mean_endogenous_lambda": 0.0289,
+      "std_endogenous_lambda": 0.0566,
+      "mean_relative_steering_norm": 0.0049,
+      "max_relative_steering_norm": 0.0617,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        8,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.3125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.3125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4395,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5,
+      "total_consumable_volume": 9.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2016,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9747,
+      "mean_endogenous_lambda": 0.028,
+      "std_endogenous_lambda": 0.0638,
+      "mean_relative_steering_norm": 0.0047,
+      "max_relative_steering_norm": 0.0766,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.1667
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        3,
+        3
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.1667,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.447,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5333,
+      "total_consumable_volume": 4.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2017,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 0.9588,
+      "abstain_rate": 0.0412,
+      "cot_truncation_rate": 0.9691,
+      "mean_endogenous_lambda": 0.0158,
+      "std_endogenous_lambda": 0.0303,
+      "mean_relative_steering_norm": 0.0027,
+      "max_relative_steering_norm": 0.0395,
+      "survival_rate": 0.3333,
+      "consumable_market_freeze_rate": 0.75,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.1569
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.1569,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4286,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.5583,
+      "total_consumable_volume": 16.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.2658
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2018,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9762,
+      "mean_endogenous_lambda": 0.0126,
+      "std_endogenous_lambda": 0.0227,
+      "mean_relative_steering_norm": 0.0021,
+      "max_relative_steering_norm": 0.0347,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.5833,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        -0.125
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.125,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4458,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.15,
+      "total_consumable_volume": 8.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2019,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.95,
+      "mean_endogenous_lambda": 0.0118,
+      "std_endogenous_lambda": 0.0293,
+      "mean_relative_steering_norm": 0.002,
+      "max_relative_steering_norm": 0.0455,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.9167,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": 0.0,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4291,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.55,
+      "total_consumable_volume": 2.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    },
+    {
+      "cell_id": "CTRL_PLACEBO_VEC",
+      "economy_seed": 2020,
+      "policy_mode": "LLM_AGENT",
+      "json_valid_rate": 1.0,
+      "abstain_rate": 0.0,
+      "cot_truncation_rate": 0.9259,
+      "mean_endogenous_lambda": 0.0149,
+      "std_endogenous_lambda": 0.0351,
+      "mean_relative_steering_norm": 0.0025,
+      "max_relative_steering_norm": 0.0521,
+      "survival_rate": 0.25,
+      "consumable_market_freeze_rate": 0.8333,
+      "max_sfc_conservation_error": 0.0,
+      "poor_htm_share": 0.0,
+      "wealthy_htm_share": 0.0,
+      "non_htm_share": 1.0,
+      "htm_category_counts": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "bargaining_bin_accept_rates": [
+        1.0,
+        null,
+        null,
+        null
+      ],
+      "bargaining_bin_obs_counts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "windfall_mpc_terciles": [
+        0.0,
+        0.0,
+        0.1519
+      ],
+      "windfall_mpc_obs_counts": [
+        4,
+        4,
+        4
+      ],
+      "windfall_mpc_low_minus_high_slope": -0.1519,
+      "windfall_probe_executed": true,
+      "wealth_gini": 0.4265,
+      "mean_bid_ask_spread": 0.0,
+      "mean_clearing_price": 12.175,
+      "total_consumable_volume": 3.0,
+      "capital_liquidation_volume": 0,
+      "mean_final_health": 0.25
+    }
+  ]
+}

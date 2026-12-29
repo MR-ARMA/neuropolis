@@ -1,0 +1,29 @@
+{
+  "results_status": "EXPLORATORY_OR_PARTIAL",
+  "experiment_id": "neuropolis-v31-endogenous-repe-cda",
+  "profile_name": "cloud_kaggle_t4x2",
+  "git_commit_sha": "26f2202",
+  "config_sha256": "30bb9180d7cc33bd",
+  "merged_shard_dirs": [
+    "results/macro_v321_7b/shard_gpu0",
+    "results/macro_v321_7b/shard_gpu1",
+    "results/macro_v321_7b/shard_placebo_complete"
+  ],
+  "merged_cells": [
+    "BASE_ZERO_INTELLIGENCE",
+    "BASE_CLOSED_FORM",
+    "C000",
+    "C111",
+    "CTRL_PLACEBO_VEC"
+  ],
+  "seeds_per_cell": {
+    "BASE_ZERO_INTELLIGENCE": 20,
+    "BASE_CLOSED_FORM": 20,
+    "C000": 20,
+    "C111": 20,
+    "CTRL_PLACEBO_VEC": 20
+  },
+  "n_economy_seeds_completed_min": 20,
+  "complete_2x2x2_lattice": false,
+  "merge_elapsed_seconds": 3.31
+}

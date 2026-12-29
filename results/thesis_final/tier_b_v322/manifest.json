@@ -1,0 +1,40 @@
+{
+  "results_status": "CONFIRMATORY_EXECUTED",
+  "experiment_id": "neuropolis-v321-action-steering-cda",
+  "profile_name": "v32_action_steering_t4x2",
+  "git_commit_sha": "26f2202",
+  "config_sha256": "ba728f3e5e2595ed",
+  "merged_shard_dirs": [
+    "results/tier_b_v322_7b/shard_gpu0",
+    "results/tier_b_v322_7b/shard_gpu1"
+  ],
+  "merged_cells": [
+    "BASE_ZERO_INTELLIGENCE",
+    "BASE_CLOSED_FORM",
+    "C000",
+    "CTRL_SIGN_FLIP",
+    "C111_ACTION_ORTH",
+    "C111_ACTION_PLUS_PASTA",
+    "C111_ACTION_REJECT",
+    "C111_APPRAISAL",
+    "C111_DYNAMIC_PASTA",
+    "C111_OUTER_RL",
+    "CTRL_PLACEBO"
+  ],
+  "seeds_per_cell": {
+    "BASE_ZERO_INTELLIGENCE": 30,
+    "BASE_CLOSED_FORM": 30,
+    "C000": 30,
+    "CTRL_SIGN_FLIP": 30,
+    "C111_ACTION_ORTH": 30,
+    "C111_ACTION_PLUS_PASTA": 30,
+    "C111_ACTION_REJECT": 30,
+    "C111_APPRAISAL": 30,
+    "C111_DYNAMIC_PASTA": 30,
+    "C111_OUTER_RL": 30,
+    "CTRL_PLACEBO": 30
+  },
+  "n_economy_seeds_completed_min": 30,
+  "complete_2x2x2_lattice": false,
+  "merge_elapsed_seconds": 5.18
+}

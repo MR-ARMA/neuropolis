@@ -1,0 +1,7 @@
+metric_name,num_policies,total_clusters,policy_variance_share,icc_policy,cohen_d_zi_vs_cf,classification
+market_freeze_rate,11,330,0.8328,0.9875,-8.3039,behavioral_primary
+mean_bid_ask_spread,11,330,0.0,0.0,0.0,sanity_only
+sfc_conservation_error,11,330,0.0,0.0,0.0,sanity_only
+survival_rate,11,330,0.0,0.0,0.0,sanity_only
+wealth_gini,11,330,0.0,0.0,0.0,sanity_only
+wealthy_htm_share,11,330,0.0,0.0,0.0,sanity_only
